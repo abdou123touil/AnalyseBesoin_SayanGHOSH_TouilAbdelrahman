@@ -45,7 +45,7 @@ Remplacer le bon d’intervention papier par un parcours mobile simple, fiable e
 
 Les fiches détaillées se trouvent dans le diagramme ci-dessous. Pour remplacer ou mettre à jour le visuel, modifiez le fichier SVG référencé.
 
-![Fiches persona de Marc et Lina](./download.svg)
+![Fiches persona de Marc et Lina](./personas_thermia_terrain.svg)
 
 **Marc** — Technicien de 54 ans, expérimenté, moins à l’aise avec les outils numériques. Il a besoin d’un parcours guidé, de commandes larges et d’une sauvegarde hors ligne rassurante.
 
@@ -55,7 +55,7 @@ Les fiches détaillées se trouvent dans le diagramme ci-dessous. Pour remplacer
 
 Les parcours illustrent le chemin principal de chaque persona, dont la gestion du mode hors ligne et la synchronisation différée.
 
-![User flows de Marc et Lina](./UserFlow.svg)
+![User flows de Marc et Lina](./user_flows_thermia_terrain.svg)
 
 ## Besoins fonctionnels principaux
 
@@ -155,5 +155,15 @@ Les décisions ci-dessus sont des propositions issues de l’analyse initiale du
 
 ## Ressources du projet
 
-- [Fiches persona — Marc et Lina](./download.svg)
-- [User flows — Marc et Lina](./UserFlow.svg)
+- [Fiches persona — Marc et Lina](./personas_thermia_terrain.svg)
+- [User flows — Marc et Lina](./user_flows_thermia_terrain.svg)
+
+## Étape 2 — Conception des écrans et validation
+
+La carte des écrans comprend : Connexion → Interventions du jour → Fiche intervention → Compte rendu et pièces → Photos → Signature client → Récapitulatif avant clôture → File de synchronisation. Les états liste vide, hors ligne, synchronisation en cours et erreur sont accessibles dans le prototype.
+
+- [Prototype haute fidélité interactif — format mobile 390 × 844](./prototype_thermia_terrain.html)
+- [Wireframes basse fidélité interactifs — niveaux de gris](./wireframes_thermia_terrain.html)
+- [Fiche de revue client de 10 minutes](./revue_client_etape2.md)
+
+**État de validation :** prototype local préparé pour la revue. La connexion Figma n’est pas disponible dans cet espace ; le fichier HTML fournit une version navigable, mais ne constitue pas un document Figma. La revue avec Karim reste à tenir et ses retours devront être intégrés avant la modélisation UML.
