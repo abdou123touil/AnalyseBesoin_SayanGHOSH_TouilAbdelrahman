@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1220" viewBox="0 0 1600 1220">
+  <defs>
+    <style>
+      .title{font:700 54px Arial,sans-serif;fill:#2f704a}.name{font:700 35px Arial,sans-serif;fill:#fff}.role{font:400 23px Arial,sans-serif;fill:#eaf3eb}.label{font:700 19px Arial,sans-serif;letter-spacing:2px;fill:#9b5b39}.body{font:400 22px Arial,sans-serif;fill:#26352d}.small{font:400 19px Arial,sans-serif;fill:#26352d}.quote{font:italic 22px Arial,sans-serif;fill:#fff}.meter{font:700 20px Arial,sans-serif;fill:#fff}
+    </style>
+  </defs>
+  <rect width="1600" height="1220" fill="#faf8f2"/>
+  <text x="42" y="72" class="title">Personas — Thermia Terrain</text>
+  <text x="44" y="108" class="small" fill="#637267">Techniciens de terrain · Application mobile d’intervention</text>
+
+  <!-- Marc card -->
+  <rect x="40" y="140" width="1520" height="500" rx="24" fill="#fffdf8" stroke="#d7e3d9" stroke-width="2"/>
+  <path d="M64 140 H530 V640 H64 Q40 640 40 616 V164 Q40 140 64 140Z" fill="#2f704a"/>
+  <!-- neutral avatar icon -->
+  <circle cx="145" cy="235" r="68" fill="#e9f2ea"/><circle cx="145" cy="218" r="24" fill="#2f704a"/><path d="M99 274 Q105 237 145 237 Q185 237 191 274 Q169 294 145 294 Q121 294 99 274Z" fill="#2f704a"/>
+  <text x="238" y="218" class="name">Marc, 54 ans</text>
+  <text x="238" y="255" class="role">Technicien · 25 ans</text><text x="238" y="283" class="role">d’expérience</text>
+  <text x="238" y="322" class="role">À l’aise surtout avec appels,</text><text x="238" y="350" class="role">SMS et navigation</text>
+  <path d="M78 370 V582" stroke="#d9eee0" stroke-width="4"/>
+  <text x="101" y="402" class="quote">« Je veux aller à l’essentiel,</text><text x="101" y="436" class="quote">même quand je n’ai pas de réseau</text><text x="101" y="470" class="quote">ou que je porte des gants. »</text>
+  <text x="101" y="530" class="meter">AISANCE NUMÉRIQUE</text>
+  <rect x="101" y="547" width="42" height="13" rx="7" fill="#f2bd6d"/><rect x="151" y="547" width="42" height="13" rx="7" fill="#e9f2ea" opacity=".55"/><rect x="201" y="547" width="42" height="13" rx="7" fill="#e9f2ea" opacity=".55"/><rect x="251" y="547" width="42" height="13" rx="7" fill="#e9f2ea" opacity=".55"/><rect x="301" y="547" width="42" height="13" rx="7" fill="#e9f2ea" opacity=".55"/>
+  <text x="101" y="590" class="role">À accompagner</text>
+  <text x="590" y="204" class="label">CONTEXTE D’USAGE</text>
+  <text x="590" y="239" class="body">Chez des particuliers et dans des locaux techniques,</text><text x="590" y="269" class="body">parfois sans réseau et avec des gants.</text>
+  <text x="1110" y="204" class="label">OBJECTIFS / BESOINS</text>
+  <text x="1110" y="239" class="small">• Voir vite l’adresse et les consignes</text><text x="1110" y="268" class="small">• Lancer l’itinéraire et marquer l’arrivée</text><text x="1110" y="297" class="small">• Saisir/dicter le compte rendu, ajouter</text><text x="1127" y="324" class="small">des photos et faire signer le client</text>
+  <text x="590" y="365" class="label">FRUSTRATIONS</text>
+  <text x="590" y="401" class="small">• Petits boutons et menus compliqués</text><text x="590" y="430" class="small">• Formulaires longs, erreurs peu claires</text><text x="590" y="459" class="small">• Crainte de perdre les données hors ligne</text>
+  <text x="1110" y="365" class="label">CE QUI L’AIDE</text>
+  <text x="1110" y="401" class="small">• Boutons larges et libellés simples</text><text x="1110" y="430" class="small">• Étapes visibles et sauvegarde automatique</text><text x="1110" y="459" class="small">• État de synchronisation compréhensible</text>
+  <rect x="590" y="510" width="900" height="84" rx="14" fill="#f1f5ef"/>
+  <text x="615" y="543" class="label">PRIORITÉ DE CONCEPTION</text><text x="615" y="575" class="small">Un parcours simple, lisible et fiable, utilisable avec des gants et hors ligne.</text>
+
+  <!-- Lina card -->
+  <rect x="40" y="680" width="1520" height="500" rx="24" fill="#fffdf8" stroke="#d7e3d9" stroke-width="2"/>
+  <path d="M64 680 H530 V1180 H64 Q40 1180 40 1156 V704 Q40 680 64 680Z" fill="#2f704a"/>
+  <circle cx="145" cy="775" r="68" fill="#e9f2ea"/><circle cx="145" cy="758" r="24" fill="#2f704a"/><path d="M99 814 Q105 777 145 777 Q185 777 191 814 Q169 834 145 834 Q121 834 99 814Z" fill="#2f704a"/>
+  <text x="238" y="758" class="name">Lina, 24 ans</text>
+  <text x="238" y="795" class="role">Technicienne · 18 mois</text><text x="238" y="823" class="role">d’expérience</text>
+  <text x="238" y="862" class="role">À l’aise avec les applications</text><text x="238" y="890" class="role">mobiles</text>
+  <path d="M78 910 V1122" stroke="#d9eee0" stroke-width="4"/>
+  <text x="101" y="942" class="quote">« Je veux enchaîner les visites</text><text x="101" y="976" class="quote">sans ressaisie et savoir tout de</text><text x="101" y="1010" class="quote">suite si le bureau a reçu mes infos. »</text>
+  <text x="101" y="1070" class="meter">AISANCE NUMÉRIQUE</text>
+  <rect x="101" y="1087" width="42" height="13" rx="7" fill="#f2bd6d"/><rect x="151" y="1087" width="42" height="13" rx="7" fill="#f2bd6d"/><rect x="201" y="1087" width="42" height="13" rx="7" fill="#f2bd6d"/><rect x="251" y="1087" width="42" height="13" rx="7" fill="#f2bd6d"/><rect x="301" y="1087" width="42" height="13" rx="7" fill="#f2bd6d"/>
+  <text x="101" y="1130" class="role">À l’aise</text>
+  <text x="590" y="744" class="label">CONTEXTE D’USAGE</text>
+  <text x="590" y="779" class="body">Enchaîne plusieurs interventions par jour et consulte</text><text x="590" y="809" class="body">souvent les informations en déplacement.</text>
+  <text x="1110" y="744" class="label">OBJECTIFS / BESOINS</text>
+  <text x="1110" y="779" class="small">• Accéder vite aux détails et à la visite suivante</text><text x="1110" y="808" class="small">• Joindre une photo ou une note rapidement</text><text x="1110" y="837" class="small">• Confirmer que le planificateur a reçu</text><text x="1127" y="864" class="small">les changements</text>
+  <text x="590" y="905" class="label">FRUSTRATIONS</text>
+  <text x="590" y="941" class="small">• Informations mal organisées</text><text x="590" y="970" class="small">• Ressaisie et réseau instable</text><text x="590" y="999" class="small">• Pas de retour visible après une action</text>
+  <text x="1110" y="905" class="label">CE QUI L’AIDE</text>
+  <text x="1110" y="941" class="small">• Parcours court et navigation cohérente</text><text x="1110" y="970" class="small">• Statut de synchronisation visible</text><text x="1110" y="999" class="small">• Reprise fiable après une interruption</text>
+  <rect x="590" y="1050" width="900" height="84" rx="14" fill="#f1f5ef"/>
+  <text x="615" y="1083" class="label">PRIORITÉ DE CONCEPTION</text><text x="615" y="1115" class="small">Accès rapide aux informations, moins de ressaisie et confirmation des actions.</text>
+</svg>

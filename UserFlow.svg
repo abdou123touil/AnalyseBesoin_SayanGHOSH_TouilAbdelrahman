@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1460" viewBox="0 0 1800 1460">
+<defs><style>
+.title{font:700 48px Arial,sans-serif;fill:#2f704a}.sub{font:400 21px Arial,sans-serif;fill:#56665b}.lane{font:700 30px Arial,sans-serif;fill:#fff}.laneSub{font:400 18px Arial,sans-serif;fill:#eaf3eb}.node{font:700 19px Arial,sans-serif;fill:#27362d}.nodeSmall{font:400 17px Arial,sans-serif;fill:#27362d}.label{font:700 16px Arial,sans-serif;letter-spacing:1px;fill:#9b5b39}.edge{font:700 15px Arial,sans-serif;fill:#52705b}.legend{font:400 17px Arial,sans-serif;fill:#37483d}
+</style><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#64816d"/></marker></defs>
+<rect width="1800" height="1460" fill="#faf8f2"/>
+<text x="54" y="72" class="title">User flows — Thermia Terrain</text>
+<text x="56" y="110" class="sub">Parcours du technicien, de la connexion à la transmission du bon d’intervention</text>
+
+<!-- Lane Marc -->
+<rect x="46" y="145" width="1708" height="600" rx="25" fill="#fffdf8" stroke="#d7e3d9" stroke-width="2"/>
+<path d="M71 145 H340 V745 H71 Q46 745 46 720 V170 Q46 145 71 145Z" fill="#2f704a"/>
+<text x="78" y="202" class="lane">Marc</text><text x="78" y="234" class="laneSub">Parcours guidé</text><text x="78" y="272" class="laneSub">Boutons larges, libellés</text><text x="78" y="298" class="laneSub">simples, confirmation</text><text x="78" y="324" class="laneSub">visible à chaque étape.</text>
+<text x="78" y="390" class="label" fill="#e9c08c">OBJECTIF</text><text x="78" y="421" class="laneSub">Faire l’intervention</text><text x="78" y="447" class="laneSub">sans perdre ses données,</text><text x="78" y="473" class="laneSub">même sans réseau.</text>
+
+<!-- Marc flow nodes -->
+<rect x="395" y="190" width="175" height="68" rx="34" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="482" y="232" text-anchor="middle" class="node">Ouvrir l’app</text>
+<rect x="630" y="190" width="175" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="717" y="232" text-anchor="middle" class="node">Se connecter</text>
+<rect x="865" y="190" width="210" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="970" y="220" text-anchor="middle" class="node">Voir les missions</text><text x="970" y="243" text-anchor="middle" class="nodeSmall">du jour</text>
+<rect x="1135" y="190" width="205" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1237" y="220" text-anchor="middle" class="node">Ouvrir une fiche</text><text x="1237" y="243" text-anchor="middle" class="nodeSmall">adresse + consignes</text>
+<rect x="1400" y="190" width="260" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1530" y="220" text-anchor="middle" class="node">Appuyer « En route »</text><text x="1530" y="243" text-anchor="middle" class="nodeSmall">notification simulée</text>
+<path d="M570 224 H625 M805 224 H860 M1075 224 H1130 M1340 224 H1395" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+
+<path d="M1530 258 V330 H1455" fill="none" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="1290" y="300" width="330" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1455" y="330" text-anchor="middle" class="node">Arriver puis « Sur place »</text><text x="1455" y="355" text-anchor="middle" class="nodeSmall">statut enregistré</text>
+<rect x="970" y="300" width="250" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1095" y="330" text-anchor="middle" class="node">Réaliser le travail</text><text x="1095" y="355" text-anchor="middle" class="nodeSmall">consulter les consignes</text>
+<path d="M1290 337 H1225" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="635" y="300" width="270" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="770" y="330" text-anchor="middle" class="node">Compte rendu + pièces</text><text x="770" y="355" text-anchor="middle" class="nodeSmall">saisie guidée / dictée</text>
+<path d="M970 337 H910" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="395" y="300" width="185" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="487" y="330" text-anchor="middle" class="node">Photos + signature</text><text x="487" y="355" text-anchor="middle" class="nodeSmall">client</text>
+<path d="M635 337 H585" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="395" y="430" width="215" height="74" rx="12" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="502" y="460" text-anchor="middle" class="node">« Terminer »</text><text x="502" y="485" text-anchor="middle" class="nodeSmall">récapitulatif clair</text>
+<path d="M487 374 V425" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<polygon points="760,418 865,467 760,516 655,467" fill="#fff4df" stroke="#d39b4e" stroke-width="2"/><text x="760" y="463" text-anchor="middle" class="node">Réseau</text><text x="760" y="486" text-anchor="middle" class="nodeSmall">disponible ?</text>
+<path d="M610 467 H650" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/><text x="620" y="449" class="edge">Oui</text>
+<rect x="930" y="430" width="250" height="74" rx="12" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="1055" y="460" text-anchor="middle" class="node">Synchroniser</text><text x="1055" y="485" text-anchor="middle" class="nodeSmall">confirmation « envoyé »</text>
+<path d="M865 467 H925" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="1290" y="430" width="330" height="74" rx="12" fill="#fff4df" stroke="#d39b4e" stroke-width="2"/><text x="1455" y="460" text-anchor="middle" class="node">Hors ligne : enregistrer</text><text x="1455" y="485" text-anchor="middle" class="nodeSmall">sur le téléphone, en attente</text>
+<path d="M865 467 H1285" stroke="#d39b4e" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow)"/><text x="1050" y="449" class="edge">Non</text>
+<path d="M1455 504 V560 H1055 V510" fill="none" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/><text x="1178" y="553" class="edge">Au retour du réseau : synchroniser</text>
+<rect x="930" y="590" width="250" height="58" rx="29" fill="#2f704a"/><text x="1055" y="627" text-anchor="middle" class="lane" style="font-size:20px">Fin · données transmises</text>
+<path d="M1055 504 V585" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+
+<!-- Lane Lina -->
+<rect x="46" y="785" width="1708" height="600" rx="25" fill="#fffdf8" stroke="#d7e3d9" stroke-width="2"/>
+<path d="M71 785 H340 V1385 H71 Q46 1385 46 1360 V810 Q46 785 71 785Z" fill="#2f704a"/>
+<text x="78" y="842" class="lane">Lina</text><text x="78" y="874" class="laneSub">Parcours rapide</text><text x="78" y="912" class="laneSub">Accès direct aux détails,</text><text x="78" y="938" class="laneSub">actions courtes et retour</text><text x="78" y="964" class="laneSub">immédiat après chaque geste.</text>
+<text x="78" y="1030" class="label" fill="#e9c08c">OBJECTIF</text><text x="78" y="1061" class="laneSub">Enchaîner ses visites,</text><text x="78" y="1087" class="laneSub">sans ressaisie, avec une</text><text x="78" y="1113" class="laneSub">confirmation de synchronisation.</text>
+
+<!-- Lina compact flow -->
+<rect x="395" y="830" width="175" height="68" rx="34" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="482" y="872" text-anchor="middle" class="node">Se connecter</text>
+<rect x="630" y="830" width="205" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="732" y="860" text-anchor="middle" class="node">Liste du jour</text><text x="732" y="883" text-anchor="middle" class="nodeSmall">choisir la prochaine</text>
+<rect x="895" y="830" width="230" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1010" y="860" text-anchor="middle" class="node">Détail + itinéraire</text><text x="1010" y="883" text-anchor="middle" class="nodeSmall">consignes et contact</text>
+<rect x="1185" y="830" width="205" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1287" y="860" text-anchor="middle" class="node">« En route »</text><text x="1287" y="883" text-anchor="middle" class="nodeSmall">SMS simulé</text>
+<rect x="1450" y="830" width="210" height="68" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1555" y="860" text-anchor="middle" class="node">« Sur place »</text><text x="1555" y="883" text-anchor="middle" class="nodeSmall">statut confirmé</text>
+<path d="M570 864 H625 M835 864 H890 M1125 864 H1180 M1390 864 H1445" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M1555 898 V970 H1455" fill="none" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="1270" y="940" width="370" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1455" y="970" text-anchor="middle" class="node">Intervenir et documenter</text><text x="1455" y="995" text-anchor="middle" class="nodeSmall">note + pièces + photo(s)</text>
+<rect x="875" y="940" width="300" height="74" rx="12" fill="#fff" stroke="#88a791" stroke-width="2"/><text x="1025" y="970" text-anchor="middle" class="node">Faire signer le client</text><text x="1025" y="995" text-anchor="middle" class="nodeSmall">bon numérique</text>
+<path d="M1270 977 H1180" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<polygon points="680,940 795,977 680,1014 565,977" fill="#fff4df" stroke="#d39b4e" stroke-width="2"/><text x="680" y="973" text-anchor="middle" class="node">Réseau ?</text><text x="680" y="994" text-anchor="middle" class="nodeSmall">en ligne</text>
+<path d="M875 977 H800" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/><text x="819" y="958" class="edge">Oui</text>
+<rect x="395" y="1060" width="270" height="74" rx="12" fill="#fff4df" stroke="#d39b4e" stroke-width="2"/><text x="530" y="1090" text-anchor="middle" class="node">Hors ligne</text><text x="530" y="1115" text-anchor="middle" class="nodeSmall">file locale des changements</text>
+<path d="M680 1014 V1045 H535 V1055" fill="none" stroke="#d39b4e" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow)"/><text x="590" y="1040" class="edge">Non</text>
+<rect x="785" y="1060" width="300" height="74" rx="12" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="935" y="1090" text-anchor="middle" class="node">Terminer l’intervention</text><text x="935" y="1115" text-anchor="middle" class="nodeSmall">récapitulatif + confirmation</text>
+<path d="M1025 1014 V1055" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="1210" y="1060" width="330" height="74" rx="12" fill="#e8f1e9" stroke="#2f704a" stroke-width="2"/><text x="1375" y="1090" text-anchor="middle" class="node">Synchroniser / confirmer</text><text x="1375" y="1115" text-anchor="middle" class="nodeSmall">état « envoyé » visible</text>
+<path d="M1085 1097 H1205" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M530 1134 V1195 H1375 V1140" fill="none" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/><text x="790" y="1187" class="edge">Réseau retrouvé : envoi automatique de la file locale</text>
+<rect x="1210" y="1230" width="330" height="62" rx="31" fill="#2f704a"/><text x="1375" y="1269" text-anchor="middle" class="lane" style="font-size:20px">Prête pour la visite suivante</text>
+<path d="M1375 1134 V1225" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="395" y="1330" class="legend">Légende :  </text><line x1="500" y1="1324" x2="555" y2="1324" stroke="#64816d" stroke-width="3" marker-end="url(#arrow)"/><text x="568" y="1330" class="legend">parcours normal</text><line x1="735" y1="1324" x2="790" y2="1324" stroke="#d39b4e" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow)"/><text x="803" y="1330" class="legend">hors ligne / reprise réseau</text>
+</svg>
