@@ -171,32 +171,8 @@ La carte des écrans comprend : Connexion → Interventions du jour → Fiche in
 
 
 
-# UML — Thermia Terrain
 
-Les diagrammes sont fournis en sources PlantUML, prêtes à être versionnées et rendues avec PlantUML ou une extension d’éditeur.
-
-## Fichiers
-
-- [Cas d’utilisation](./cas_utilisation.puml) — technicien, client, planificateur (via le back-office hors périmètre), API factice et service de notification simulé.
-- [Fiches descriptives](./fiches_cas_utilisation.md) — « Clôturer une intervention » et « Synchroniser les données », avec préconditions, scénarios, exceptions et postconditions.
-- [Activité](./activite_intervention.puml) — parcours terrain avec branches client absent et hors ligne.
-- [Classes métier](./classes_metier.puml) — entités principales, associations, compositions, attributs et multiplicités.
-- [États-transitions](./etats_intervention.puml) — cycle de vie des statuts métier d’une intervention.
-- [Séquence](./sequence_cloture_hors_ligne.puml) — clôture locale hors ligne, file outbox, retour réseau et synchronisation vers l’API.
-
-## Conventions de modèle
-
-- `StatutIntervention` décrit l’avancement métier : `A_FAIRE`, `EN_ROUTE`, `SUR_PLACE`, `TERMINEE`, `CLIENT_ABSENT`.
-- `EtatSynchronisation` décrit séparément l’état technique d’une opération ou d’une pièce jointe : `EN_ATTENTE`, `EN_COURS`, `SYNCHRONISEE`, `ERREUR`.
-- L’API factice est un système externe; le planificateur utilise son back-office et n’est pas un utilisateur de l’application mobile.
-- La file locale utilise des clés d’idempotence pour empêcher les doublons lors des renvois.
-- Les durées de conservation, la signature obligatoire, la reprise après absence et la résolution de conflit restent à valider avec Thermia Services.
-
-## Cohérence avec les livrables précédents
-
-Les diagrammes correspondent aux écrans et parcours décrits dans [le prototype](../prototype_thermia_terrain.html), les [user flows](../user_flows_thermia_terrain.svg), le [README projet](../README.md) et les user stories US01–US14.
-
-# UML — Thermia Terrain
+# Étape - UML — Thermia Terrain
 
 Les diagrammes sont fournis en sources PlantUML, prêtes à être versionnées et rendues avec PlantUML ou une extension d’éditeur.
 
