@@ -1,0 +1,14 @@
+@startuml
+state "Planifiée" as Plan
+state "En route" as Route
+state "Sur place" as Place
+state "Terminée" as Fin
+state "Client absent" as Absent
+[*] --> Plan : affectation
+Plan --> Route : signaler départ
+Route --> Place : confirmer arrivée
+Place --> Fin : clôturer [compte rendu signé]
+Place --> Absent : confirmer absence [travaux non commencés]
+Fin --> [*]
+Absent --> [*]
+@enduml

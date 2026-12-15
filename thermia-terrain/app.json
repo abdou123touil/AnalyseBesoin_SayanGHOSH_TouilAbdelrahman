@@ -33,6 +33,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
+      ],
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Autoriser la caméra pour documenter les interventions.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
