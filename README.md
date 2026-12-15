@@ -205,13 +205,83 @@ Les diagrammes correspondent aux écrans et parcours décrits dans [le prototype
 
 Les [sources PlantUML](./UML) accompagnent les rendus et les fiches de cas.
 
-## Lancer l’application Expo
+## Lancer l’application avec MySQL
 
-1. Dans `thermia-terrain`, exécuter `npm ci`.
-2. Copier `api/db.json` vers `api/local.json`, puis exécuter `npm run api`. Le jeu d’essai comprend 15 interventions factices, dont 5 affectées à Marc. Le planning démo est rejoué pour la date de chargement.
-3. Dans un deuxième terminal, exécuter `npm run web` ou `npm start`. Sur téléphone, définir `EXPO_PUBLIC_API_URL` avec l’adresse IP locale de l’ordinateur et le port 3001 avant de lancer Expo. Pour le web local, la valeur par défaut est `http://localhost:3001`.
-4. Utiliser le compte de démonstration `marc` / `terrain`.
+### Prérequis
 
-Pour tester le hors-ligne, ouvrir la tournée en ligne, arrêter l’API, renseigner une intervention puis relancer l’API. La file reprend les opérations dans leur ordre et conserve les saisies si un conflit est détecté. La photo est capturée sur mobile et sélectionnée sur le web. La simulation SMS est matérialisée par l’horodatage du départ dans l’API.
+- Node.js et npm
+- MySQL 8 actif
+- phpMyAdmin, ou un autre outil pour exécuter des requêtes SQL
+- Un téléphone Android connecté au même réseau Wi-Fi que l’ordinateur
 
-La connexion est simulée avec un compte local. L’authentification par jeton et les autorisations serveur sont nécessaires avant tout usage de données réelles. La synchronisation s’effectue lorsque l’application est ouverte. Avec json-server, la vérification des versions précède l’écriture et ne garantit pas une transaction serveur si deux appareils écrivent exactement au même instant.
+### 1. Créer la base
+
+Dans phpMyAdmin, exécuter le contenu de `backend/database/schema.sql`.
+
+Créer ensuite un utilisateur MySQL dédié au backend. Remplacer le mot de passe avant d’exécuter :
+
+```sql
+CREATE USER IF NOT EXISTS 'thermia_app'@'localhost'
+  IDENTIFIED BY 'REMPLACER_PAR_UN_MOT_DE_PASSE_PERSONNEL';
+
+GRANT ALL PRIVILEGES ON thermia_terrain.*
+  TO 'thermia_app'@'localhost';
+
+FLUSH PRIVILEGES;
+```
+
+
+### 2. Configurer le backend:
+
+
+Créer backend/.env avec les identifiants MySQL de l’ordinateur :
+```
+PORT=3001
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=thermia_app
+DB_PASSWORD=REMPLACER_PAR_LE_MOT_DE_PASSE_MYSQL
+DB_NAME=thermia_terrain
+PUBLIC_API_URL=http://IP_LOCALE_DU_PC:3001
+JWT_SECRET=REMPLACER_PAR_UN_SECRET_GENERE
+Générer un mot de passe avec openssl rand -hex 24 et un secret JWT avec openssl rand -hex 32. Ne jamais envoyer ces valeurs dans Git.
+```
+
+
+### 3. Installer et démarrer le backend
+
+
+Depuis un terminal :
+```
+cd backend
+npm ci
+npm run seed
+npm run set-demo-passwords
+npm run dev
+```
+Le serveur démarre sur le port 3001. npm run seed importe les interventions de démonstration ; npm run set-demo-passwords crée les mots de passe de démonstration.
+
+### 4. Configurer et démarrer l’application mobile:
+rouver l’adresse IPv4 locale de l’ordinateur, puis créer thermia-terrain/.env.local :
+```
+EXPO_PUBLIC_API_URL=http://IP_LOCALE_DU_PC:3001
+```
+
+Remplacer IP_LOCALE_DU_PC par la même adresse que dans PUBLIC_API_URL.
+
+Dans un deuxième terminal :
+
+```
+cd thermia-terrain
+npm ci
+npx expo start -c
+```
+
+Le téléphone doit être sur le même réseau que l’ordinateur.
+Comptes de démonstration
+- Marc : marc / terrain
+- Lina : lina / terrain
+Vérifier l’API
+- GET http://IP_LOCALE_DU_PC:3001/health
+- POST http://IP_LOCALE_DU_PC:3001/auth/login
+La requête de connexion utilise un JSON avec identifiant et motDePasse. L’API renvoie un jeton utilisé pour les routes des interventions.
