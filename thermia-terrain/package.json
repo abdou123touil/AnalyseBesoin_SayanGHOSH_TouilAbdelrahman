@@ -19,7 +19,6 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-web-browser": "~58.1.0",
-    "json-server": "^1.0.0-beta.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -33,6 +32,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "json-server": "^0.17.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -40,8 +40,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "api": "json-server api/local.json --host 0.0.0.0 --port 3001",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "api": "json-server --watch server/db.json --host 0.0.0.0 --port 3000"
   },
   "private": true
 }
