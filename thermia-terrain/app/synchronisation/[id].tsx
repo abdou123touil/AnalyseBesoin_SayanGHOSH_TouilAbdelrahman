@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useVisits } from '@/services/store';
-
+import { useThemedStyles } from '@/services/useThemedStyles';
 function SyncItem({
   title,
   description,
@@ -40,7 +40,7 @@ function SyncItem({
 export default function SynchronisationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, state, sync } = useVisits();
-
+    const themedStyles = useThemedStyles(styles);
   const changementsEnAttente =
     data?.queue.filter(operation => operation.visitId === id).length ?? 0;
 
@@ -55,51 +55,51 @@ export default function SynchronisationScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
+        style={themedStyles.screen}
+        contentContainerStyle={themedStyles.content}
       >
-        <View style={styles.topBar}>
+        <View style={themedStyles.topBar}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Retour au récapitulatif"
             onPress={() => router.back()}
             style={({ pressed }) => [
-              styles.backButton,
-              pressed && styles.pressed,
+              themedStyles.backButton,
+              pressed && themedStyles.pressed,
             ]}
           >
-            <Text style={styles.backButtonText}>‹</Text>
+            <Text style={themedStyles.backButtonText}>‹</Text>
           </Pressable>
 
-          <Text style={styles.topBarTitle}>Synchronisation</Text>
-          <View style={styles.topBarSpacer} />
+          <Text style={themedStyles.topBarTitle}>Synchronisation</Text>
+          <View style={themedStyles.topBarSpacer} />
         </View>
 
-        <Text style={styles.eyebrow}>INTERVENTION · {id}</Text>
-        <Text style={styles.title}>File de synchronisation</Text>
-        <Text style={styles.subtitle}>
+        <Text style={themedStyles.eyebrow}>INTERVENTION · {id}</Text>
+        <Text style={themedStyles.title}>File de synchronisation</Text>
+        <Text style={themedStyles.subtitle}>
           {changementsEnAttente === 0
             ? 'Aucun changement en attente.'
             : `${changementsEnAttente} changement(s) en attente pour cette intervention.`}
         </Text>
 
         {horsLigne && (
-          <View style={styles.offlineNotice}>
-            <Text style={styles.noticeTitle}>Mode hors ligne</Text>
-            <Text style={styles.noticeText}>
+          <View style={themedStyles.offlineNotice}>
+            <Text style={themedStyles.noticeTitle}>Mode hors ligne</Text>
+            <Text style={themedStyles.noticeText}>
               Les données restent sur cet appareil jusqu’au retour du réseau.
             </Text>
           </View>
         )}
 
         {erreur && (
-          <View style={styles.errorNotice}>
-            <Text style={styles.errorTitle}>
+          <View style={themedStyles.errorNotice}>
+            <Text style={themedStyles.errorTitle}>
               {state === 'Conflit'
                 ? 'Conflit de synchronisation'
                 : 'Synchronisation impossible'}
             </Text>
-            <Text style={styles.errorText}>
+            <Text style={themedStyles.errorText}>
               Vérifie la connexion puis réessaie. Les données sont conservées
               sur cet appareil.
             </Text>
@@ -107,26 +107,26 @@ export default function SynchronisationScreen() {
         )}
 
         {synchronisationEnCours && (
-          <View style={styles.progressCard}>
-            <Text style={styles.itemTitle}>Synchronisation en cours…</Text>
-            <View style={styles.progressTrack}>
-              <View style={styles.progressValue} />
+          <View style={themedStyles.progressCard}>
+            <Text style={themedStyles.itemTitle}>Synchronisation en cours…</Text>
+            <View style={themedStyles.progressTrack}>
+              <View style={themedStyles.progressValue} />
             </View>
-            <Text style={styles.itemDescription}>
+            <Text style={themedStyles.itemDescription}>
               Envoi des données de l’intervention
             </Text>
           </View>
         )}
 
         {donneesEnvoyees && (
-          <View style={styles.successNotice}>
-            <Text style={styles.successText}>
+          <View style={themedStyles.successNotice}>
+            <Text style={themedStyles.successText}>
               ✓ Les données sont synchronisées.
             </Text>
           </View>
         )}
 
-        <View style={styles.card}>
+        <View style={themedStyles.card}>
           <SyncItem
             title="Statut de l’intervention"
             description="Statut de clôture"
@@ -149,13 +149,13 @@ export default function SynchronisationScreen() {
           disabled={synchronisationEnCours || donneesEnvoyees}
           onPress={() => void sync()}
           style={({ pressed }) => [
-            styles.primaryButton,
+            themedStyles.primaryButton,
             (synchronisationEnCours || donneesEnvoyees) &&
-              styles.disabledButton,
-            pressed && styles.pressed,
+              themedStyles.disabledButton,
+            pressed && themedStyles.pressed,
           ]}
         >
-          <Text style={styles.primaryButtonText}>
+          <Text style={themedStyles.primaryButtonText}>
             {donneesEnvoyees
               ? 'Synchronisé ✓'
               : erreur
@@ -170,11 +170,11 @@ export default function SynchronisationScreen() {
           accessibilityRole="button"
           onPress={() => router.replace('/planning')}
           style={({ pressed }) => [
-            styles.homeButton,
-            pressed && styles.pressed,
+            themedStyles.homeButton,
+            pressed && themedStyles.pressed,
           ]}
         >
-          <Text style={styles.homeButtonText}>Retour à ma journée</Text>
+          <Text style={themedStyles.homeButtonText}>Retour à ma journée</Text>
         </Pressable>
       </ScrollView>
     </>

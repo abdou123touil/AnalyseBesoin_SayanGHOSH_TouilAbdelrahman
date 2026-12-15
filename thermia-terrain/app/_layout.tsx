@@ -1,6 +1,13 @@
 import { Stack } from 'expo-router';
 import { VisitProvider } from '@/services/store';
+import { ThemeProvider } from '@/services/theme';
 
 export default function Layout() {
-  return <VisitProvider><Stack screenOptions={{ headerShown: false }} /></VisitProvider>;
+  return (
+    <ThemeProvider>
+      <VisitProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </VisitProvider>
+    </ThemeProvider>
+  );
 }

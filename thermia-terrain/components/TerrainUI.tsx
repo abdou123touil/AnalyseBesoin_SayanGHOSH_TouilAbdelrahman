@@ -11,6 +11,7 @@ import {
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVisits } from '@/services/store';
+import { useTheme } from '@/services/theme';
 
 export function Button({
   label,
@@ -23,6 +24,8 @@ export function Button({
   secondary?: boolean;
   disabled?: boolean;
 }) {
+  const { colors } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,10 +34,19 @@ export function Button({
       style={[
         styles.button,
         secondary && styles.secondary,
+        {
+          backgroundColor: secondary ? colors.surface : colors.primary,
+          borderColor: secondary ? colors.border : colors.primary,
+        },
         disabled && styles.disabled,
       ]}
     >
-      <Text style={secondary ? styles.secondaryLabel : styles.buttonLabel}>
+      <Text
+        style={[
+          secondary ? styles.secondaryLabel : styles.buttonLabel,
+          { color: secondary ? colors.text : '#FFFFFF' },
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -51,6 +63,7 @@ export function Screen({
   back?: () => void;
 }) {
   const { state, data, logout } = useVisits();
+  const { mode, colors, toggleTheme } = useTheme();
   const [menuVisible, setMenuVisible] = useState(false);
 
   function demanderDeconnexion() {
@@ -83,8 +96,10 @@ export function Screen({
 
   return (
     <>
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.header}>
+      <SafeAreaView
+        style={[styles.safe, { backgroundColor: colors.background }]}
+      >
+        <View style={[styles.header, { backgroundColor: colors.header }]}>
           {back && (
             <Button label="Retour" secondary onPress={back} />
           )}
@@ -98,6 +113,7 @@ export function Screen({
               onPress={() => setMenuVisible(true)}
               style={({ pressed }) => [
                 styles.settingsBubble,
+                { backgroundColor: colors.primary },
                 pressed && styles.pressed,
               ]}
             >
@@ -113,13 +129,21 @@ export function Screen({
           contentContainerStyle={styles.content}
         >
           {data && (
-            <Text accessibilityLiveRegion="polite" style={styles.status}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[styles.status, { color: colors.primary }]}
+            >
               {state}
             </Text>
           )}
-          <Text accessibilityRole="header" style={styles.title}>
+
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.text }]}
+          >
             {title}
           </Text>
+
           {children}
         </ScrollView>
       </SafeAreaView>
@@ -132,13 +156,26 @@ export function Screen({
       >
         <View style={styles.modalRoot}>
           <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Fermer le menu"
             style={StyleSheet.absoluteFill}
             onPress={() => setMenuVisible(false)}
           />
 
-          <View style={styles.menuCard}>
-            <Text style={styles.menuTitle}>Réglages</Text>
+          <View style={[styles.menuCard, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.menuTitle, { color: colors.text }]}>
+              Réglages
+            </Text>
+
+            <Button
+              label={
+                mode === 'dark'
+                  ? 'Passer au thème clair'
+                  : 'Passer au thème sombre'
+              }
+              secondary
+              onPress={toggleTheme}
+            />
 
             <Button
               label="Se déconnecter"
@@ -165,17 +202,29 @@ export function Card({
   title: string;
   children: ReactNode;
 }) {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.label}>{title}</Text>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <Text style={[styles.label, { color: colors.text }]}>{title}</Text>
       {children}
     </View>
   );
 }
 
 export function Notice({ message }: { message: string }) {
+  const { colors } = useTheme();
+
   return message ? (
-    <Text accessibilityRole="alert" style={styles.error}>
+    <Text accessibilityRole="alert" style={[styles.error, { color: colors.error }]}>
       {message}
     </Text>
   ) : null;
@@ -184,7 +233,6 @@ export function Notice({ message }: { message: string }) {
 export const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#f8faf8',
   },
   header: {
     minHeight: 68,
@@ -193,11 +241,10 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#113b33',
   },
   brand: {
     flex: 1,
-    color: 'white',
+    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
   },
@@ -208,7 +255,6 @@ export const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#28594f',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -226,26 +272,20 @@ export const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#142d2a',
   },
   label: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#142d2a',
   },
   status: {
-    color: '#145347',
     fontWeight: '700',
   },
   error: {
-    color: '#8a2519',
     fontWeight: '700',
   },
   card: {
     padding: 14,
     gap: 8,
-    backgroundColor: 'white',
-    borderColor: '#c8d5cf',
     borderWidth: 1,
     borderRadius: 12,
   },
@@ -255,7 +295,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     padding: 10,
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     fontSize: 16,
     color: '#142d2a',
   },
@@ -264,27 +304,21 @@ export const styles = StyleSheet.create({
     minWidth: 48,
     paddingVertical: 10,
     paddingHorizontal: 14,
+    borderWidth: 1,
     borderRadius: 12,
-    backgroundColor: '#145347',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  secondary: {
-    backgroundColor: 'white',
-    borderColor: '#8da29a',
-    borderWidth: 1,
-  },
+  secondary: {},
   disabled: {
     opacity: 0.55,
   },
   buttonLabel: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
   },
   secondaryLabel: {
-    color: '#142d2a',
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
@@ -307,15 +341,13 @@ export const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
   menuCard: {
-    width: 240,
+    width: 260,
     gap: 12,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: '#FFFFFF',
     elevation: 8,
   },
   menuTitle: {
-    color: '#142d2a',
     fontSize: 18,
     fontWeight: '800',
   },
