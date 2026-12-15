@@ -1,6 +1,17 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
-import { Pressable } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  getInterventionsForDay,
+  type ApiIntervention,
+} from '../../services/interventionApi';
 type StatusTone = 'pending' | 'route' | 'done';
 
 type Intervention = {
@@ -15,31 +26,47 @@ type Intervention = {
   tone: StatusTone;
 };
 
-const interventions: Intervention[] = [
-  {
-    id: 'INT-001',
-    time: '09:00',
-    address: '12 rue des Lilas',
-    city: '93400 Saint-Ouen',
-    client: 'Mme Martin',
-    task: 'Chaudière · Entretien annuel',
-    duration: '1 h 30',
-    status: 'À faire',
-    tone: 'pending',
-  },
-  {
-    id: 'INT-002',
-    time: '14:00',
-    address: '8 avenue Victor Hugo',
-    city: '93100 Montreuil',
-    client: 'M. Bernard',
-    task: 'Pompe à chaleur · Diagnostic',
-    duration: '2 h',
-    status: 'À faire',
-    tone: 'pending',
-  },
-];
+function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
 
+  if (hours > 0 && remainingMinutes > 0) {
+    return `${hours} h ${remainingMinutes}`;
+  }
+
+  if (hours > 0) {
+    return `${hours} h`;
+  }
+
+  return `${remainingMinutes} min`;
+}
+
+function toCardData(item: ApiIntervention): Intervention {
+  const statusInfo: Record<
+    ApiIntervention['statut'],
+    { label: string; tone: StatusTone }
+  > = {
+    A_FAIRE: { label: 'À faire', tone: 'pending' },
+    EN_ROUTE: { label: 'En route', tone: 'route' },
+    SUR_PLACE: { label: 'Sur place', tone: 'route' },
+    TERMINEE: { label: 'Terminée', tone: 'done' },
+    CLIENT_ABSENT: { label: 'Client absent', tone: 'route' },
+  };
+
+  const status = statusInfo[item.statut];
+
+  return {
+    id: item.id,
+    time: item.heure,
+    address: item.adresse,
+    city: `${item.codePostal} ${item.ville}`,
+    client: item.clientNom,
+    task: `${item.equipement} · ${item.motif}`,
+    duration: formatDuration(item.dureeEstimeeMin),
+    status: status.label,
+    tone: status.tone,
+  };
+}
 function StatusBadge({
   label,
   tone,
@@ -59,45 +86,92 @@ function StatusBadge({
 
 function InterventionCard({ item }: { item: Intervention }) {
   return (
-  <Link
-    href={{
-      pathname: '/intervention/[id]',
-      params: { id: item.id },
-    }}
-    asChild
-  >
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${item.time}, ${item.task}, ${item.address}, ${item.status}`}
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
+    <Link
+      href={{
+        pathname: '/intervention/[id]',
+        params: { id: item.id },
+      }}
+      asChild
     >
-      <View style={styles.cardTop}>
-        <Text style={styles.time}>{item.time}</Text>
-        <StatusBadge label={item.status} tone={item.tone} />
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${item.time}, ${item.task}, ${item.address}, ${item.status}`}
+        style={({ pressed }) => [
+          styles.card,
+          pressed && styles.cardPressed,
+        ]}
+      >
+        <View style={styles.cardTop}>
+          <Text style={styles.time}>{item.time}</Text>
+          <StatusBadge label={item.status} tone={item.tone} />
+        </View>
 
-      <Text style={styles.address}>{item.address}</Text>
-      <Text style={styles.meta}>
-        {item.city} · {item.client}
-      </Text>
+        <Text style={styles.address}>{item.address}</Text>
+        <Text style={styles.meta}>
+          {item.city} · {item.client}
+        </Text>
 
-      <View style={styles.divider} />
+        <View style={styles.divider} />
 
-      <Text style={styles.task}>{item.task}</Text>
+        <Text style={styles.task}>{item.task}</Text>
 
-      <View style={styles.cardBottom}>
-        <Text style={styles.meta}>Durée estimée · {item.duration}</Text>
-        <Text style={styles.openLabel}>Détail ›</Text>
-      </View>
-    </Pressable>
-  </Link>
-);
+        <View style={styles.cardBottom}>
+          <Text style={styles.meta}>Durée estimée · {item.duration}</Text>
+          <Text style={styles.openLabel}>Détail ›</Text>
+        </View>
+      </Pressable>
+    </Link>
+  );
 }
 
 export default function TodayScreen() {
+  const [interventions, setInterventions] = useState<Intervention[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadInterventions() {
+      setLoading(true);
+      setError(null);
+
+      const now = new Date();
+      const date = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0'),
+      ].join('-');
+
+      try {
+        const data = await getInterventionsForDay('TECH-001', date);
+
+        if (active) {
+          setInterventions(data.map(toCardData));
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Impossible de charger le planning.',
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadInterventions();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
   return (
     <ScrollView
       style={styles.screen}
@@ -122,13 +196,47 @@ export default function TodayScreen() {
         <Text style={styles.eyebrow}>AUJOURD’HUI</Text>
         <Text style={styles.title}>Ma journée</Text>
         <Text style={styles.subtitle}>
-          {interventions.length} interventions prévues
+          {loading
+            ? 'Chargement du planning…'
+            : `${interventions.length} interventions prévues`}
         </Text>
       </View>
 
-      {interventions.map((item) => (
-        <InterventionCard key={item.id} item={item} />
-      ))}
+      {loading && (
+        <View style={styles.stateCard}>
+          <ActivityIndicator color="#256342" />
+          <Text style={styles.stateText}>Chargement des interventions…</Text>
+        </View>
+      )}
+
+      {!loading && error && (
+        <View style={styles.stateCard}>
+          <Text style={styles.stateTitle}>Planning indisponible</Text>
+          <Text style={styles.stateText}>{error}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setReloadKey((value) => value + 1)}
+            style={styles.retryButton}
+          >
+            <Text style={styles.retryButtonText}>Réessayer</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {!loading && !error && interventions.length === 0 && (
+        <View style={styles.stateCard}>
+          <Text style={styles.stateTitle}>Aucune intervention prévue</Text>
+          <Text style={styles.stateText}>
+            Le planning ne contient aucune intervention pour aujourd’hui.
+          </Text>
+        </View>
+      )}
+
+      {!loading &&
+        !error &&
+        interventions.map((item) => (
+          <InterventionCard key={item.id} item={item} />
+        ))}
 
       <View style={styles.syncCard}>
         <View style={styles.syncIcon}>
@@ -189,8 +297,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   cardPressed: {
-  opacity: 0.8,
-},
+    opacity: 0.8,
+  },
   titleBlock: {
     marginBottom: 18,
   },
@@ -339,5 +447,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginTop: 20,
+  },
+  stateCard: {
+    minHeight: 100,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#DCE4DD',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  stateTitle: {
+    color: '#17251E',
+    fontSize: 15,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  stateText: {
+    color: '#65736A',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  retryButton: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  retryButtonText: {
+    color: '#256342',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });
