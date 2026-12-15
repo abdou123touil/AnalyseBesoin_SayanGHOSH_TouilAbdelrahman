@@ -5,6 +5,7 @@ export type Visit = {
   time: string;
   address: string;
   client: string;
+  clientPhone?: string;
   job: string;
   access: string;
   status: Status;

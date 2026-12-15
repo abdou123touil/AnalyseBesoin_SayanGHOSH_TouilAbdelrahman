@@ -168,7 +168,7 @@ export default function SynchronisationScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.replace('/(tabs)')}
+          onPress={() => router.replace('/planning')}
           style={({ pressed }) => [
             styles.homeButton,
             pressed && styles.pressed,

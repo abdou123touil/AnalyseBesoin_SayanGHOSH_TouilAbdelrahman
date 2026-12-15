@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Alert,
+    Linking,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import {
-  Redirect,
-  Stack,
-  router,
-  useLocalSearchParams,
+    Redirect,
+    Stack,
+    router,
+    useLocalSearchParams,
 } from 'expo-router';
 import type { Status } from '@/services/model';
 import { useVisits } from '@/services/store';
@@ -59,150 +60,236 @@ function ActionButton({
 }
 
 export default function InterventionScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, ready, state, change } = useVisits();
-  const [busy, setBusy] = useState(false);
+    const { id } = useLocalSearchParams<{ id: string }>();
+    const { data, ready, state, change } = useVisits();
+    const [busy, setBusy] = useState(false);
 
-  if (!ready) {
-    return (
-      <View style={styles.screen}>
-        <Text style={styles.bodyText}>Chargement de l’intervention…</Text>
-      </View>
-    );
-  }
-
-  if (!data) {
-    return <Redirect href="/" />;
-  }
-
-  const visit = data.visits.find((item) => item.id === id);
-
-  if (!visit) {
-    return (
-      <View style={styles.screen}>
-        <Text style={styles.title}>Intervention introuvable</Text>
-        <ActionButton
-          label="Retour au planning"
-          onPress={() => router.replace('/planning')}
-        />
-      </View>
-    );
-  }
-
-  async function updateStatus(nextStatus: Status) {
-    if (busy) return;
-
-    setBusy(true);
-
-    try {
-      await change(visit.id, () => ({
-        status: nextStatus,
-        statusAt: new Date().toISOString(),
-      }));
-    } catch (problem) {
-      Alert.alert(
-        'Mise à jour impossible',
-        problem instanceof Error
-          ? problem.message
-          : 'Réessaie dans un instant.',
-      );
-    } finally {
-      setBusy(false);
+    if (!ready) {
+        return (
+            <View style={styles.screen}>
+                <Text style={styles.bodyText}>Chargement de l’intervention…</Text>
+            </View>
+        );
     }
-  }
 
-  return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
+    if (!data) {
+        return <Redirect href="/" />;
+    }
 
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Retour au planning"
-            onPress={() => router.back()}
-            style={({ pressed }) => [
-              styles.backButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <Text style={styles.backButtonText}>‹</Text>
-          </Pressable>
+    const visit = data.visits.find((item) => item.id === id);
 
-          <Text style={styles.topBarTitle}>Fiche intervention</Text>
-          <View style={styles.topBarSpacer} />
-        </View>
+    if (!visit) {
+        return (
+            <View style={styles.screen}>
+                <Text style={styles.title}>Intervention introuvable</Text>
+                <ActionButton
+                    label="Retour au planning"
+                    onPress={() => router.replace('/planning')}
+                />
+            </View>
+        );
+    }
 
-        <Text style={styles.eyebrow}>
-          INTERVENTION · {visit.time}
-        </Text>
-        <Text style={styles.title}>{visit.job}</Text>
-        <Text style={styles.reference}>Réf. {visit.id}</Text>
+    async function updateStatus(nextStatus: Status) {
+        if (busy) return;
 
-        <View style={styles.statusRow}>
-          <Text style={styles.sectionLabel}>STATUT</Text>
-          <StatusBadge status={visit.status} />
-        </View>
+        setBusy(true);
 
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>CLIENT ET ADRESSE</Text>
-          <Text style={styles.cardTitle}>{visit.client}</Text>
-          <Text style={styles.bodyText}>{visit.address}</Text>
-        </View>
+        try {
+            const maintenant = new Date().toISOString();
 
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>À RÉALISER</Text>
-          <Text style={styles.cardTitle}>{visit.job}</Text>
+            await change(visit.id, () => ({
+                status: nextStatus,
+                statusAt: maintenant,
+                ...(nextStatus === 'En route'
+                    ? { smsSimulatedAt: maintenant }
+                    : {}),
+            }));
 
-          <View style={styles.divider} />
+            if (nextStatus === 'En route') {
+                Alert.alert(
+                    'Notification simulée',
+                    'Le client aurait été informé que le technicien est en route. Aucun vrai SMS n’a été envoyé.',
+                );
+            }
+        } catch (problem) {
+            Alert.alert(
+                'Mise à jour impossible',
+                problem instanceof Error
+                    ? problem.message
+                    : 'Réessaie dans un instant.',
+            );
+        } finally {
+            setBusy(false);
+        }
+    }
+    function signalerClientAbsent() {
+        Alert.alert(
+            'Signaler le client absent ?',
+            'L’intervention sera marquée comme client absent.',
+            [
+                { text: 'Annuler', style: 'cancel' },
+                {
+                    text: 'Confirmer l’absence',
+                    style: 'destructive',
+                    onPress: () => void updateStatus('Client absent'),
+                },
+            ],
+        );
+    }
+    async function appelerClient() {
+        const telephone = visit.clientPhone?.replace(/[^\d+]/g, '');
 
-          <Text style={styles.sectionLabel}>CONSIGNES</Text>
-          <Text style={styles.bodyText}>{visit.access}</Text>
-        </View>
+        if (!telephone) {
+            Alert.alert('Numéro manquant', 'Aucun numéro de téléphone n’est enregistré.');
+            return;
+        }
 
-        <View style={styles.actions}>
-          {visit.status === 'Planifiée' && (
-            <ActionButton
-              label={busy ? 'Enregistrement…' : 'Démarrer · En route'}
-              onPress={() => void updateStatus('En route')}
-            />
-          )}
+        try {
+            await Linking.openURL(`tel:${telephone}`);
+        } catch {
+            Alert.alert('Appel impossible', 'Le téléphone ne peut pas ouvrir le composeur.');
+        }
+    }
 
-          {visit.status === 'En route' && (
-            <ActionButton
-              label={busy ? 'Enregistrement…' : 'Marquer « Sur place »'}
-              onPress={() => void updateStatus('Sur place')}
-            />
-          )}
+    async function ouvrirItineraire() {
+        const destination = encodeURIComponent(visit.address);
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
 
-          {visit.status === 'Sur place' && (
-            <ActionButton
-              label="Saisir le compte rendu"
-              secondary
-              onPress={() =>
-                router.push({
-                  pathname: '/compte-rendu/[id]',
-                  params: { id: visit.id },
-                })
-              }
-            />
-          )}
+        try {
+            await Linking.openURL(url);
+        } catch {
+            Alert.alert('Itinéraire impossible', 'Aucune application de cartes n’a pu s’ouvrir.');
+        }
+    }
 
-          {(visit.status === 'Terminée' ||
-            visit.status === 'Client absent') && (
-            <Text style={styles.footer}>
-              Cette intervention est terminée.
-            </Text>
-          )}
-        </View>
+    return (
+        <>
+            <Stack.Screen options={{ headerShown: false }} />
 
-        <Text style={styles.footer}>Synchronisation · {state}</Text>
-      </ScrollView>
-    </>
-  );
+            <ScrollView
+                style={styles.screen}
+                contentContainerStyle={styles.content}
+            >
+                <View style={styles.topBar}>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Retour au planning"
+                        onPress={() => router.back()}
+                        style={({ pressed }) => [
+                            styles.backButton,
+                            pressed && styles.buttonPressed,
+                        ]}
+                    >
+                        <Text style={styles.backButtonText}>‹</Text>
+                    </Pressable>
+
+                    <Text style={styles.topBarTitle}>Fiche intervention</Text>
+                    <View style={styles.topBarSpacer} />
+                </View>
+
+                <Text style={styles.eyebrow}>
+                    INTERVENTION · {visit.time}
+                </Text>
+                <Text style={styles.title}>{visit.job}</Text>
+                <Text style={styles.reference}>Réf. {visit.id}</Text>
+
+                <View style={styles.statusRow}>
+                    <Text style={styles.sectionLabel}>STATUT</Text>
+                    <StatusBadge status={visit.status} />
+                </View>
+                {visit.smsSimulatedAt && (
+                    <View style={styles.smsNotice}>
+                        <Text style={styles.smsNoticeTitle}>
+                            Notification client simulée
+                        </Text>
+                        <Text style={styles.smsNoticeText}>
+                            Le client aurait été informé de ton départ le{' '}
+                            {new Date(
+                                visit.smsSimulatedAt.replace(' ', 'T'),
+                            ).toLocaleString('fr-FR')}. Aucun SMS réel n’a été envoyé.
+                        </Text>
+                    </View>
+                )}
+                <View style={styles.card}>
+                    <Text style={styles.sectionLabel}>CLIENT ET ADRESSE</Text>
+                    <Text style={styles.cardTitle}>{visit.client}</Text>
+                    <Text style={styles.bodyText}>{visit.address}</Text>
+                    <ActionButton
+                        label="Appeler le client"
+                        secondary
+                        onPress={() => void appelerClient()}
+                    />
+
+                    <ActionButton
+                        label="Ouvrir l’itinéraire"
+                        onPress={() => void ouvrirItineraire()}
+                    />
+                </View>
+
+                <View style={styles.card}>
+                    <Text style={styles.sectionLabel}>À RÉALISER</Text>
+                    <Text style={styles.cardTitle}>{visit.job}</Text>
+
+                    <View style={styles.divider} />
+
+                    <Text style={styles.sectionLabel}>CONSIGNES</Text>
+                    <Text style={styles.bodyText}>{visit.access}</Text>
+                </View>
+
+                <View style={styles.actions}>
+                    {visit.status === 'Planifiée' && (
+                        <ActionButton
+                            label={busy ? 'Enregistrement…' : 'Démarrer · En route'}
+                            onPress={() => void updateStatus('En route')}
+                        />
+                    )}
+
+                    {visit.status === 'En route' && (
+                        <>
+                            <ActionButton
+                                label={busy ? 'Enregistrement…' : 'Marquer « Sur place »'}
+                                onPress={() => void updateStatus('Sur place')}
+                            />
+                            <ActionButton
+                                label="Signaler le client absent"
+                                secondary
+                                onPress={signalerClientAbsent}
+                            />
+                        </>
+                    )}
+
+                    {visit.status === 'Sur place' && (
+                        <>
+                            <ActionButton
+                                label="Saisir le compte rendu"
+                                secondary
+                                onPress={() =>
+                                    router.push({
+                                        pathname: '/compte-rendu/[id]',
+                                        params: { id: visit.id },
+                                    })
+                                }
+                            />
+                            <ActionButton
+                                label="Signaler le client absent"
+                                onPress={signalerClientAbsent}
+                            />
+                        </>
+                    )}
+
+                    {(visit.status === 'Terminée' ||
+                        visit.status === 'Client absent') && (
+                            <Text style={styles.footer}>
+                                Cette intervention est terminée.
+                            </Text>
+                        )}
+                </View>
+
+                <Text style={styles.footer}>Synchronisation · {state}</Text>
+            </ScrollView>
+        </>
+    );
 }
 
 const styles = StyleSheet.create({
@@ -378,5 +465,24 @@ const styles = StyleSheet.create({
         fontSize: 12,
         textAlign: 'center',
         marginTop: 8,
+    },
+    smsNotice: {
+        backgroundColor: '#E5F3E9',
+        borderColor: '#B8D7C2',
+        borderWidth: 1,
+        borderRadius: 14,
+        padding: 14,
+        marginBottom: 12,
+    },
+    smsNoticeTitle: {
+        color: '#22623E',
+        fontSize: 13,
+        fontWeight: '800',
+    },
+    smsNoticeText: {
+        color: '#42534A',
+        fontSize: 12,
+        lineHeight: 18,
+        marginTop: 4,
     },
 });

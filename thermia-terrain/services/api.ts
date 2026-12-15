@@ -146,6 +146,7 @@ function toVisit(item: ApiIntervention, user: string): Visit {
     time: item.heure,
     address: `${item.adresse}, ${item.codePostal} ${item.ville}`,
     client: item.clientNom,
+    clientPhone: item.clientTelephone ?? '',
     job: `${item.equipement} · ${item.motif}`,
     access: item.consignes,
     status: statusMap[item.statut],
