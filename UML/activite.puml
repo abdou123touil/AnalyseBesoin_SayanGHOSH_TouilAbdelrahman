@@ -1,0 +1,24 @@
+@startuml
+start
+:Ouvrir la tournée et choisir une intervention;
+:Signaler le départ et confirmer l’arrivée;
+if (Client présent ?) then (oui)
+ :Enregistrer les travaux, pièces et photos utiles;
+ if (Signature obtenue ?) then (oui)
+  :Vérifier et clôturer le bon;
+ else (non)
+  :Conserver le brouillon;
+  stop
+ endif
+else (non)
+ :Confirmer client absent;
+endif
+:Enregistrer l’opération localement;
+if (Réseau disponible ?) then (oui)
+ :Transmettre à l’API;
+else (non)
+ :Garder dans la file et reprendre au retour du réseau;
+endif
+:Revenir au planning;
+stop
+@enduml

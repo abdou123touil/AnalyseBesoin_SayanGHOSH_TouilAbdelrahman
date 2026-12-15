@@ -131,11 +131,11 @@ Les parcours illustrent le chemin principal de chaque persona, dont la gestion d
 | US07 | En tant que technicien, je veux saisir les pièces utilisées afin de documenter l’intervention. | Must |
 | US08 | En tant que technicien, je veux joindre des photos afin de documenter le chantier. | Must |
 | US09 | En tant que technicien, je veux recueillir la signature du client afin de valider le bon. | Must |
-| US10 | En tant que technicien, je veux déclarer le client absent afin de signaler une intervention non réalisée. | Should |
+| US10 | En tant que technicien, je veux déclarer le client absent afin de signaler une intervention non réalisée. | Must |
 | US11 | En tant que technicien, je veux terminer l’intervention afin de signaler que le travail est achevé. | Must |
 | US12 | En tant que technicien, je veux travailler hors ligne afin de continuer sans couverture réseau. | Must |
 | US13 | En tant que technicien, je veux simuler l’envoi d’une notification afin de vérifier le parcours « En route ». | Could |
-| US14 | En tant que technicien, je veux voir l’état de synchronisation afin de savoir si le bureau a reçu mes données. | Should |
+| US14 | En tant que technicien, je veux voir l’état de synchronisation afin de savoir si le bureau a reçu mes données. | Must |
 
 ## Questions à valider avec le client
 
@@ -166,7 +166,7 @@ La carte des écrans comprend : Connexion → Interventions du jour → Fiche in
 - [Wireframes basse fidélité interactifs — niveaux de gris](./wireframes_thermia_terrain.html)
 - [Fiche de revue client de 10 minutes](./revue_client_etape2.md)
 
-**État de validation :** prototype local préparé pour la revue. La connexion Figma n’est pas disponible dans cet espace ; le fichier HTML fournit une version navigable, mais ne constitue pas un document Figma. La revue avec Karim reste à tenir et ses retours devront être intégrés avant la modélisation UML.
+**État de validation** — Le lien Figma figure ci-dessous. La revue et ses retours restent à confirmer.
 
 
 
@@ -195,4 +195,23 @@ Les diagrammes sont fournis en sources PlantUML, prêtes à être versionnées e
 
 ## Cohérence avec les livrables précédents
 
-Les diagrammes correspondent aux écrans et parcours décrits dans [le prototype](../prototype_thermia_terrain.html), les [user flows](../user_flows_thermia_terrain.svg), le [README projet](../README.md) et les user stories US01–US14.
+Les diagrammes correspondent aux écrans et parcours décrits dans [le prototype](./prototype_thermia_terrain.html), les [user flows](./user_flows_thermia_terrain.svg), le [README projet](./README.md) et les user stories US01–US14.
+
+## Dossier d’analyse et revue
+
+- [Analyse du besoin et critères d’acceptation](./analyse_besoin.md).
+- [Maquette Figma Design](https://www.figma.com/design/2oTl7emwm3KUw6EUf8iasw/Thermia-Terrain-%E2%80%94-Revue-client?node-id=1-3) et [prototype Figma Make](https://www.figma.com/make/ig3IKmyR17vSKGv3fk1Wzy/Thermia-Terrain). L’accès dépend des droits du brouillon Figma.
+- Les décisions d’entretien et les retours de revue restent à consigner avec le formateur.
+
+Les [sources PlantUML](./UML) accompagnent les rendus et les fiches de cas.
+
+## Lancer l’application Expo
+
+1. Dans `thermia-terrain`, exécuter `npm ci`.
+2. Copier `api/db.json` vers `api/local.json`, puis exécuter `npm run api`. Le jeu d’essai comprend 15 interventions factices, dont 5 affectées à Marc. Le planning démo est rejoué pour la date de chargement.
+3. Dans un deuxième terminal, exécuter `npm run web` ou `npm start`. Sur téléphone, définir `EXPO_PUBLIC_API_URL` avec l’adresse IP locale de l’ordinateur et le port 3001 avant de lancer Expo. Pour le web local, la valeur par défaut est `http://localhost:3001`.
+4. Utiliser le compte de démonstration `marc` / `terrain`.
+
+Pour tester le hors-ligne, ouvrir la tournée en ligne, arrêter l’API, renseigner une intervention puis relancer l’API. La file reprend les opérations dans leur ordre et conserve les saisies si un conflit est détecté. La photo est capturée sur mobile et sélectionnée sur le web. La simulation SMS est matérialisée par l’horodatage du départ dans l’API.
+
+La connexion est simulée avec un compte local. L’authentification par jeton et les autorisations serveur sont nécessaires avant tout usage de données réelles. La synchronisation s’effectue lorsque l’application est ouverte. Avec json-server, la vérification des versions précède l’écriture et ne garantit pas une transaction serveur si deux appareils écrivent exactement au même instant.

@@ -1,0 +1,22 @@
+@startuml
+actor Technicien
+participant Application
+database "Stockage local" as Local
+participant "API factice" as API
+Technicien -> Application : Clôturer avec compte rendu signé
+Application -> Local : Écrire visite et opération dans le même instantané
+Local --> Application : Écriture confirmée
+Application --> Technicien : Terminée, en attente
+... Retour du réseau ...
+Application -> API : GET intervention
+API --> Application : Affectation, version, dernière opération
+alt Opération déjà acceptée
+ Application -> Local : Retirer de la file
+else Version et affectation attendues
+ Application -> API : PATCH statut et identifiant d’opération
+ API --> Application : Confirmation
+ Application -> Local : Retirer de la file
+else Conflit
+ Application --> Technicien : Conserver la saisie et signaler le conflit
+end
+@enduml

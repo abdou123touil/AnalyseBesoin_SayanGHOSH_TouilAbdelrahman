@@ -1,0 +1,29 @@
+@startuml
+class Technicien
+class Intervention {
+ id : String
+ statut : StatutIntervention
+ version : Integer
+}
+class Client
+class Adresse
+class CompteRendu
+class Piece {
+ designation : String
+ quantite : Integer
+}
+class Photo
+class Signature
+class OperationSynchronisation {
+ id : String
+ versionAttendue : Integer
+}
+Technicien "1" -- "0..*" Intervention : affectation
+Client "1" -- "0..*" Intervention
+Intervention "0..*" --> "1" Adresse
+Intervention "1" *-- "0..1" CompteRendu
+CompteRendu "1" *-- "0..*" Piece
+CompteRendu "1" *-- "0..*" Photo
+CompteRendu "1" *-- "0..1" Signature
+Intervention "1" -- "0..*" OperationSynchronisation
+@enduml

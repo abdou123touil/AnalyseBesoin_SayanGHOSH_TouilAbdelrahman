@@ -1,0 +1,34 @@
+@startuml
+left to right direction
+actor Technicien as T
+actor Client as C
+actor Planificateur as P
+actor "API factice" as A
+actor "Notification simulée" as N
+rectangle "Thermia Terrain" {
+ usecase "Consulter le planning" as Planning
+ usecase "Ouvrir une session" as Login
+ usecase "Mettre à jour un statut" as Statut
+ usecase "Documenter les travaux" as Doc
+ usecase "Clôturer une intervention" as Fin
+ usecase "Contrôler le bon signé" as Controle
+ usecase "Recueillir la signature" as Sig
+ usecase "Joindre une photo" as Photo
+ usecase "Synchroniser les données" as Sync
+ usecase "Simuler la notification" as SMS
+}
+T --> Planning
+T --> Login
+T --> Statut
+T --> Doc
+T --> Fin
+T --> Sync
+C --> Sig
+T --> Sig
+A --> Sync
+P --> A : affectations et suivi
+N --> SMS
+Fin ..> Controle : <<include>>
+Photo ..> Doc : <<extend>> (si utile)
+SMS ..> Statut : <<extend>> (au départ)
+@enduml
