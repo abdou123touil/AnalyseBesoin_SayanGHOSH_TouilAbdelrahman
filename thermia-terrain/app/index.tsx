@@ -11,7 +11,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   if (!ready) return <Screen title="Chargement" />;
-  if (data) return <Redirect href="/planning" />;
+  if (data?.token) return <Redirect href="/planning" />;
   return <Screen title="Ouvrir ma tournée">
     <Text>Compte de démonstration · marc / terrain</Text>
     <Text style={styles.label}>Identifiant</Text>

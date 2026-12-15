@@ -1,3 +1,4 @@
+import * as FileSystem from 'expo-file-system/legacy';
 import {
   localDay,
   type Operation,
@@ -6,14 +7,18 @@ import {
 } from './model';
 
 const base =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+let accessToken: string | null = null;
 
+export function setApiToken(token: string | null) {
+  accessToken = token;
+}
 const endpoint = (id: string) =>
   '/interventions/' + encodeURIComponent(id);
 
 class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`API ${status}`);
+  constructor(readonly status: number, message: string) {
+    super(message);
   }
 }
 
@@ -57,18 +62,29 @@ type ApiIntervention = {
 async function request<T>(
   path: string,
   init?: RequestInit,
+  authenticated = true,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  const headers = new Headers(init?.headers);
+
+  if (authenticated && accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
+  }
 
   try {
     const response = await fetch(base + path, {
       ...init,
+      headers,
       signal: controller.signal,
     });
 
     if (!response.ok) {
-      throw new ApiError(response.status);
+      const details = await response.json().catch(() => null);
+      throw new ApiError(
+        response.status,
+        details?.message ?? `Erreur API ${response.status}.`,
+      );
     }
 
     return (await response.json()) as T;
@@ -76,7 +92,32 @@ async function request<T>(
     clearTimeout(timeout);
   }
 }
+export type LoginResponse = {
+  token: string;
+  technician: {
+    id: string;
+    nom: string;
+    identifiant: string;
+  };
+};
 
+export async function loginTechnician(
+  identifiant: string,
+  motDePasse: string,
+): Promise<LoginResponse> {
+  const session = await request<LoginResponse>(
+    '/auth/login',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifiant, motDePasse }),
+    },
+    false,
+  );
+
+  setApiToken(session.token);
+  return session;
+}
 const technicianIds: Record<string, string> = {
   marc: 'TECH-001',
   lina: 'TECH-002',
@@ -109,7 +150,7 @@ function toVisit(item: ApiIntervention, user: string): Visit {
     access: item.consignes,
     status: statusMap[item.statut],
     report: item.compteRendu ?? '',
-    parts: (item.pieces ?? []).map((piece) => ({
+    parts: (item.pieces ?? []).map(piece => ({
       name: piece.designation ?? piece.name ?? '',
       quantity: piece.quantite ?? piece.quantity ?? 1,
     })),
@@ -120,6 +161,39 @@ function toVisit(item: ApiIntervention, user: string): Visit {
     statusAt: item.statusAt,
     smsSimulatedAt: item.smsSimulatedAt,
   };
+}
+
+async function convertirPhotoEnDataUrl(uri: string): Promise<string> {
+  if (
+    uri.startsWith('data:image/') ||
+    uri.startsWith('http://') ||
+    uri.startsWith('https://') ||
+    uri.startsWith('/uploads/')
+  ) {
+    return uri;
+  }
+
+  const info = await FileSystem.getInfoAsync(uri);
+
+  if (!info.exists) {
+    throw new Error('Une photo locale est introuvable sur le téléphone.');
+  }
+
+  const base64 = await FileSystem.readAsStringAsync(uri, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+
+  const extension = uri.split('?')[0].split('.').pop()?.toLowerCase();
+  const mime =
+    extension === 'png'
+      ? 'image/png'
+      : extension === 'webp'
+        ? 'image/webp'
+        : extension === 'heic'
+          ? 'image/heic'
+          : 'image/jpeg';
+
+  return `data:${mime};base64,${base64}`;
 }
 
 export async function getVisits(user: string): Promise<Visit[]> {
@@ -136,7 +210,7 @@ export async function getVisits(user: string): Promise<Visit[]> {
     encodeURIComponent(localDay());
 
   const interventions = await request<ApiIntervention[]>(path);
-  return interventions.map((item) => toVisit(item, user));
+  return interventions.map(item => toVisit(item, user));
 }
 
 export async function upload(
@@ -151,10 +225,11 @@ export async function upload(
 
   const remote = await request<ApiIntervention>(
     endpoint(operation.visitId),
-  ).catch((error) => {
+  ).catch(error => {
     if (error instanceof ApiError && error.status === 404) {
       return null;
     }
+
     throw error;
   });
 
@@ -172,8 +247,8 @@ export async function upload(
     return null;
   }
 
-  const patch: Partial<ApiIntervention> = {};
   const changes = operation.patch;
+  const patch: Record<string, unknown> = {};
 
   if (changes.status !== undefined) {
     patch.statut = apiStatusMap[changes.status];
@@ -184,14 +259,16 @@ export async function upload(
   }
 
   if (changes.parts !== undefined) {
-    patch.pieces = changes.parts.map((piece) => ({
+    patch.pieces = changes.parts.map(piece => ({
       designation: piece.name,
       quantite: piece.quantity,
     }));
   }
 
   if (changes.photos !== undefined) {
-    patch.photos = changes.photos;
+    patch.photos = await Promise.all(
+      changes.photos.map(convertirPhotoEnDataUrl),
+    );
   }
 
   if (changes.signature !== undefined) {
