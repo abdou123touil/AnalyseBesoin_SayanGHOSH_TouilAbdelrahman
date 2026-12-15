@@ -1,65 +1,22 @@
 import { useState } from 'react';
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import {
+  Redirect,
+  Stack,
+  router,
+  useLocalSearchParams,
+} from 'expo-router';
+import type { Status } from '@/services/model';
+import { useVisits } from '@/services/store';
 
-type Status =
-    | 'À faire'
-    | 'En route'
-    | 'Sur place'
-    | 'Terminée'
-    | 'Client absent';
 
-type InterventionDetail = {
-    id: string;
-    time: string;
-    title: string;
-    client: string;
-    phone: string;
-    address: string;
-    city: string;
-    equipment: string;
-    task: string;
-    duration: string;
-    instructions: string;
-    status: Status;
-};
-
-const DEMO_DETAILS: Record<string, InterventionDetail> = {
-    'INT-001': {
-        id: 'INT-001',
-        time: '09:00',
-        title: 'Entretien chaudière',
-        client: 'Mme Martin',
-        phone: '06 12 34 56 78',
-        address: '12 rue des Lilas',
-        city: '93400 Saint-Ouen',
-        equipment: 'Chaudière gaz',
-        task: 'Entretien annuel',
-        duration: '1 h 30',
-        instructions: 'Accès par le portail côté cour. Sonner chez Martin.',
-        status: 'À faire',
-    },
-    'INT-002': {
-        id: 'INT-002',
-        time: '14:00',
-        title: 'Diagnostic pompe à chaleur',
-        client: 'M. Bernard',
-        phone: '06 98 76 54 32',
-        address: '8 avenue Victor Hugo',
-        city: '93100 Montreuil',
-        equipment: 'Pompe à chaleur',
-        task: 'Diagnostic',
-        duration: '2 h',
-        instructions: 'Contacter le client à l’arrivée.',
-        status: 'À faire',
-    },
-};
 
 function StatusBadge({ status }: { status: Status }) {
     return (
@@ -102,120 +59,150 @@ function ActionButton({
 }
 
 export default function InterventionScreen() {
-    const { id } = useLocalSearchParams<{ id: string }>();
-    const intervention = DEMO_DETAILS[id] ?? DEMO_DETAILS['INT-001'];
-    const [status, setStatus] = useState<Status>(intervention.status);
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, ready, state, change } = useVisits();
+  const [busy, setBusy] = useState(false);
 
+  if (!ready) {
     return (
-        <>
-            <Stack.Screen options={{ headerShown: false }} />
-
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={styles.content}
-            >
-                <View style={styles.topBar}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Retour à la liste"
-                        onPress={() => router.back()}
-                        style={({ pressed }) => [
-                            styles.backButton,
-                            pressed && styles.buttonPressed,
-                        ]}
-                    >
-                        <Text style={styles.backButtonText}>‹</Text>
-                    </Pressable>
-
-                    <Text style={styles.topBarTitle}>Fiche intervention</Text>
-
-                    <View style={styles.topBarSpacer} />
-                </View>
-
-                <Text style={styles.eyebrow}>
-                    INTERVENTION · {intervention.time}
-                </Text>
-                <Text style={styles.title}>{intervention.title}</Text>
-                <Text style={styles.reference}>
-                    Réf. {intervention.id}
-                </Text>
-
-                <View style={styles.statusRow}>
-                    <Text style={styles.sectionLabel}>STATUT</Text>
-                    <StatusBadge status={status} />
-                </View>
-
-                <View style={styles.card}>
-                    <Text style={styles.sectionLabel}>CLIENT ET ADRESSE</Text>
-                    <Text style={styles.cardTitle}>{intervention.client}</Text>
-                    <Text style={styles.bodyText}>{intervention.address}</Text>
-                    <Text style={styles.bodyText}>{intervention.city}</Text>
-
-                    <View style={styles.cardActions}>
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => { }}
-                            style={styles.smallAction}
-                        >
-                            <Text style={styles.smallActionText}>☎  Appeler</Text>
-                        </Pressable>
-
-                        <Pressable
-                            accessibilityRole="button"
-                            onPress={() => { }}
-                            style={styles.smallAction}
-                        >
-                            <Text style={styles.smallActionText}>⌖  Itinéraire</Text>
-                        </Pressable>
-                    </View>
-                </View>
-
-                <View style={styles.card}>
-                    <Text style={styles.sectionLabel}>À RÉALISER</Text>
-                    <Text style={styles.cardTitle}>{intervention.task}</Text>
-                    <Text style={styles.bodyText}>{intervention.equipment}</Text>
-
-                    <View style={styles.divider} />
-
-                    <Text style={styles.sectionLabel}>CONSIGNES</Text>
-                    <Text style={styles.bodyText}>
-                        {intervention.instructions}
-                    </Text>
-
-                    <Text style={styles.duration}>
-                        Durée estimée · {intervention.duration}
-                    </Text>
-                </View>
-
-                <View style={styles.actions}>
-                    <ActionButton
-                        label="Démarrer · En route"
-                        onPress={() => setStatus('En route')}
-                    />
-
-                    <ActionButton
-                        label="Marquer « Sur place »"
-                        secondary
-                        onPress={() => setStatus('Sur place')}
-                    />
-                    <ActionButton
-                        label="Saisir le compte rendu"
-                        secondary
-                        onPress={() =>
-                            router.push({
-                                pathname: '/compte-rendu/[id]',
-                                params: { id: intervention.id },
-                            })
-                        }
-                    />
-                </View>
-
-                <Text style={styles.footer}>
-                    Les autres actions seront ajoutées dans les prochaines étapes.
-                </Text>
-            </ScrollView>
-        </>
+      <View style={styles.screen}>
+        <Text style={styles.bodyText}>Chargement de l’intervention…</Text>
+      </View>
     );
+  }
+
+  if (!data) {
+    return <Redirect href="/" />;
+  }
+
+  const visit = data.visits.find((item) => item.id === id);
+
+  if (!visit) {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.title}>Intervention introuvable</Text>
+        <ActionButton
+          label="Retour au planning"
+          onPress={() => router.replace('/planning')}
+        />
+      </View>
+    );
+  }
+
+  async function updateStatus(nextStatus: Status) {
+    if (busy) return;
+
+    setBusy(true);
+
+    try {
+      await change(visit.id, () => ({
+        status: nextStatus,
+        statusAt: new Date().toISOString(),
+      }));
+    } catch (problem) {
+      Alert.alert(
+        'Mise à jour impossible',
+        problem instanceof Error
+          ? problem.message
+          : 'Réessaie dans un instant.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+      >
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retour au planning"
+            onPress={() => router.back()}
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.backButtonText}>‹</Text>
+          </Pressable>
+
+          <Text style={styles.topBarTitle}>Fiche intervention</Text>
+          <View style={styles.topBarSpacer} />
+        </View>
+
+        <Text style={styles.eyebrow}>
+          INTERVENTION · {visit.time}
+        </Text>
+        <Text style={styles.title}>{visit.job}</Text>
+        <Text style={styles.reference}>Réf. {visit.id}</Text>
+
+        <View style={styles.statusRow}>
+          <Text style={styles.sectionLabel}>STATUT</Text>
+          <StatusBadge status={visit.status} />
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>CLIENT ET ADRESSE</Text>
+          <Text style={styles.cardTitle}>{visit.client}</Text>
+          <Text style={styles.bodyText}>{visit.address}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>À RÉALISER</Text>
+          <Text style={styles.cardTitle}>{visit.job}</Text>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.sectionLabel}>CONSIGNES</Text>
+          <Text style={styles.bodyText}>{visit.access}</Text>
+        </View>
+
+        <View style={styles.actions}>
+          {visit.status === 'Planifiée' && (
+            <ActionButton
+              label={busy ? 'Enregistrement…' : 'Démarrer · En route'}
+              onPress={() => void updateStatus('En route')}
+            />
+          )}
+
+          {visit.status === 'En route' && (
+            <ActionButton
+              label={busy ? 'Enregistrement…' : 'Marquer « Sur place »'}
+              onPress={() => void updateStatus('Sur place')}
+            />
+          )}
+
+          {visit.status === 'Sur place' && (
+            <ActionButton
+              label="Saisir le compte rendu"
+              secondary
+              onPress={() =>
+                router.push({
+                  pathname: '/compte-rendu/[id]',
+                  params: { id: visit.id },
+                })
+              }
+            />
+          )}
+
+          {(visit.status === 'Terminée' ||
+            visit.status === 'Client absent') && (
+            <Text style={styles.footer}>
+              Cette intervention est terminée.
+            </Text>
+          )}
+        </View>
+
+        <Text style={styles.footer}>Synchronisation · {state}</Text>
+      </ScrollView>
+    </>
+  );
 }
 
 const styles = StyleSheet.create({

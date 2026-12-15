@@ -1,22 +1,149 @@
 import { useState } from 'react';
 import {
+    Alert,
+    Image,
     Pressable,
     ScrollView,
     StyleSheet,
     Text,
     View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useVisits } from '@/services/store';
 
 export default function PhotosScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
-    const [photos, setPhotos] = useState<string[]>([]);
+    const { data, change } = useVisits();
+    const [busy, setBusy] = useState(false);
 
-    function ajouterVignetteDemo() {
-        setPhotos((photosActuelles) => [
-            ...photosActuelles,
-            `Photo ${photosActuelles.length + 1}`,
-        ]);
+    const visit = data?.visits.find((item) => item.id === id);
+    const photos = visit?.photos ?? [];
+
+    async function enregistrerPhoto(uri: string, mimeType?: string | null) {
+        if (!visit) {
+            throw new Error('Intervention introuvable.');
+        }
+
+        const documentDirectory = FileSystem.documentDirectory;
+
+        if (!documentDirectory) {
+            throw new Error('Stockage local indisponible.');
+        }
+
+        const photoDirectory = `${documentDirectory}thermia-photos/`;
+        const directoryInfo = await FileSystem.getInfoAsync(photoDirectory);
+
+        if (!directoryInfo.exists) {
+            await FileSystem.makeDirectoryAsync(photoDirectory, {
+                intermediates: true,
+            });
+        }
+
+        const extension = mimeType?.includes('png')
+            ? 'png'
+            : mimeType?.includes('heic')
+                ? 'heic'
+                : 'jpg';
+
+        const destination =
+            `${photoDirectory}${visit.id}-${Date.now()}.${extension}`;
+
+        await FileSystem.copyAsync({
+            from: uri,
+            to: destination,
+        });
+
+        await change(visit.id, (currentVisit) => ({
+            photos: [...currentVisit.photos, destination],
+        }));
+    }
+
+    async function prendrePhoto() {
+        if (busy) return;
+
+        setBusy(true);
+
+        try {
+            const permission =
+                await ImagePicker.requestCameraPermissionsAsync();
+
+            if (!permission.granted) {
+                Alert.alert(
+                    'Autorisation nécessaire',
+                    'Autorise l’accès à la caméra pour prendre une photo.',
+                );
+                return;
+            }
+
+            const result = await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images'],
+                quality: 0.8,
+                allowsEditing: false,
+            });
+
+            if (!result.canceled && result.assets[0]) {
+                await enregistrerPhoto(
+                    result.assets[0].uri,
+                    result.assets[0].mimeType,
+                );
+            }
+        } catch (problem) {
+            Alert.alert(
+                'Photo non enregistrée',
+                problem instanceof Error
+                    ? problem.message
+                    : 'Réessaie dans un instant.',
+            );
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function choisirPhoto() {
+        if (busy) return;
+
+        setBusy(true);
+
+        try {
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                quality: 0.8,
+                allowsEditing: false,
+            });
+
+            if (!result.canceled && result.assets[0]) {
+                await enregistrerPhoto(
+                    result.assets[0].uri,
+                    result.assets[0].mimeType,
+                );
+            }
+        } catch (problem) {
+            Alert.alert(
+                'Photo non enregistrée',
+                problem instanceof Error
+                    ? problem.message
+                    : 'Réessaie dans un instant.',
+            );
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    if (!visit) {
+        return (
+            <View style={styles.screen}>
+                <Text style={styles.title}>Intervention introuvable</Text>
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.back()}
+                    style={styles.saveButton}
+                >
+                    <Text style={styles.saveButtonText}>Retour</Text>
+                </Pressable>
+            </View>
+        );
     }
 
     return (
@@ -44,31 +171,55 @@ export default function PhotosScreen() {
                     <View style={styles.topBarSpacer} />
                 </View>
 
-                <Text style={styles.eyebrow}>ÉTAPE 2 SUR 3 · {id}</Text>
+                <Text style={styles.eyebrow}>ÉTAPE 2 SUR 3 · {visit.id}</Text>
                 <Text style={styles.title}>Photos du chantier</Text>
                 <Text style={styles.subtitle}>
                     Ajoute des photos utiles pour documenter l’intervention.
                 </Text>
 
                 <View style={styles.photoGrid}>
-                    {photos.map((photo) => (
-                        <View key={photo} style={styles.photoTile}>
-                            <Text style={styles.photoIcon}>▧</Text>
-                            <Text style={styles.photoLabel}>{photo}</Text>
+                    {photos.map((uri, index) => (
+                        <View key={uri} style={styles.photoTileWithImage}>
+                            <Image
+                                source={{ uri }}
+                                style={styles.photoImage}
+                                resizeMode="cover"
+                                accessibilityLabel={`Photo ${index + 1} de l’intervention`}
+                            />
+                            <Text style={styles.photoLabel}>
+                                Photo {index + 1}
+                            </Text>
                         </View>
                     ))}
 
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel="Ajouter une photo de démonstration"
-                        onPress={ajouterVignetteDemo}
+                        accessibilityLabel="Prendre une photo"
+                        disabled={busy}
+                        onPress={() => void prendrePhoto()}
                         style={({ pressed }) => [
                             styles.addTile,
                             pressed && styles.pressed,
                         ]}
                     >
-                        <Text style={styles.addIcon}>＋</Text>
-                        <Text style={styles.addLabel}>Ajouter une photo</Text>
+                        <Text style={styles.addIcon}>📷</Text>
+                        <Text style={styles.addLabel}>
+                            {busy ? 'Ouverture…' : 'Prendre une photo'}
+                        </Text>
+                    </Pressable>
+
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Choisir une photo dans la galerie"
+                        disabled={busy}
+                        onPress={() => void choisirPhoto()}
+                        style={({ pressed }) => [
+                            styles.addTile,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Text style={styles.addIcon}>▧</Text>
+                        <Text style={styles.addLabel}>Choisir dans la galerie</Text>
                     </Pressable>
                 </View>
 
@@ -77,8 +228,8 @@ export default function PhotosScreen() {
                         <Text style={styles.infoIconText}>i</Text>
                     </View>
                     <Text style={styles.infoText}>
-                        En mode hors ligne, les photos seront conservées sur l’appareil
-                        en attendant la synchronisation.
+                        Les photos sont copiées sur l’appareil et associées à
+                        cette intervention.
                     </Text>
                 </View>
 
@@ -87,7 +238,7 @@ export default function PhotosScreen() {
                     onPress={() =>
                         router.push({
                             pathname: '/signature/[id]',
-                            params: { id },
+                            params: { id: visit.id },
                         })
                     }
                     style={({ pressed }) => [
@@ -95,7 +246,9 @@ export default function PhotosScreen() {
                         pressed && styles.pressed,
                     ]}
                 >
-                    <Text style={styles.saveButtonText}>Continuer · Signature →</Text>
+                    <Text style={styles.saveButtonText}>
+                        Continuer · Signature →
+                    </Text>
                 </Pressable>
 
                 <Pressable
@@ -106,11 +259,13 @@ export default function PhotosScreen() {
                         pressed && styles.pressed,
                     ]}
                 >
-                    <Text style={styles.secondaryButtonText}>Retour au compte rendu</Text>
+                    <Text style={styles.secondaryButtonText}>
+                        Retour au compte rendu
+                    </Text>
                 </Pressable>
 
                 <Text style={styles.footer}>
-                    {photos.length} photo(s) · Intervention {id}
+                    {photos.length} photo(s) · Intervention {visit.id}
                 </Text>
             </ScrollView>
         </>
@@ -121,6 +276,24 @@ const styles = StyleSheet.create({
     screen: {
         flex: 1,
         backgroundColor: '#F4F6F2',
+    },
+    photoTileWithImage: {
+        width: '48%',
+        height: 140,
+        borderRadius: 15,
+        backgroundColor: '#DDE8DF',
+        borderColor: '#CFDBD1',
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 6,
+        marginBottom: 12,
+        overflow: 'hidden',
+    },
+    photoImage: {
+        width: '100%',
+        height: 100,
+        borderRadius: 10,
     },
     content: {
         padding: 20,

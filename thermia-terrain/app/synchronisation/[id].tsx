@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,8 +6,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-
-type SyncStatus = 'pending' | 'syncing' | 'error' | 'synced';
+import { useVisits } from '@/services/store';
 
 function SyncItem({
   title,
@@ -41,23 +39,16 @@ function SyncItem({
 
 export default function SynchronisationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [status, setStatus] = useState<SyncStatus>('pending');
-  const [horsLigne, setHorsLigne] = useState(false);
+  const { data, state, sync } = useVisits();
 
-  function synchroniser() {
-    if (horsLigne) {
-      setStatus('error');
-      return;
-    }
+  const changementsEnAttente =
+    data?.queue.filter(operation => operation.visitId === id).length ?? 0;
 
-    setStatus('syncing');
-
-    setTimeout(() => {
-      setStatus('synced');
-    }, 1400);
-  }
-
-  const donneesEnvoyees = status === 'synced';
+  const synchronisationEnCours = state === 'Synchronisation en cours';
+  const horsLigne = state === 'Hors ligne';
+  const erreur = state === 'Erreur' || state === 'Conflit';
+  const donneesEnvoyees =
+    state === 'Synchronisée' && changementsEnAttente === 0;
 
   return (
     <>
@@ -79,6 +70,7 @@ export default function SynchronisationScreen() {
           >
             <Text style={styles.backButtonText}>‹</Text>
           </Pressable>
+
           <Text style={styles.topBarTitle}>Synchronisation</Text>
           <View style={styles.topBarSpacer} />
         </View>
@@ -86,7 +78,9 @@ export default function SynchronisationScreen() {
         <Text style={styles.eyebrow}>INTERVENTION · {id}</Text>
         <Text style={styles.title}>File de synchronisation</Text>
         <Text style={styles.subtitle}>
-          Les données enregistrées sur l’appareil seront transmises au bureau.
+          {changementsEnAttente === 0
+            ? 'Aucun changement en attente.'
+            : `${changementsEnAttente} changement(s) en attente pour cette intervention.`}
         </Text>
 
         {horsLigne && (
@@ -98,16 +92,21 @@ export default function SynchronisationScreen() {
           </View>
         )}
 
-        {status === 'error' && (
+        {erreur && (
           <View style={styles.errorNotice}>
-            <Text style={styles.errorTitle}>Synchronisation impossible</Text>
+            <Text style={styles.errorTitle}>
+              {state === 'Conflit'
+                ? 'Conflit de synchronisation'
+                : 'Synchronisation impossible'}
+            </Text>
             <Text style={styles.errorText}>
-              Vérifie la connexion puis réessaie. Les données sont conservées.
+              Vérifie la connexion puis réessaie. Les données sont conservées
+              sur cet appareil.
             </Text>
           </View>
         )}
 
-        {status === 'syncing' && (
+        {synchronisationEnCours && (
           <View style={styles.progressCard}>
             <Text style={styles.itemTitle}>Synchronisation en cours…</Text>
             <View style={styles.progressTrack}>
@@ -122,7 +121,7 @@ export default function SynchronisationScreen() {
         {donneesEnvoyees && (
           <View style={styles.successNotice}>
             <Text style={styles.successText}>
-              ✓ Toutes les données sont synchronisées.
+              ✓ Les données sont synchronisées.
             </Text>
           </View>
         )}
@@ -130,7 +129,7 @@ export default function SynchronisationScreen() {
         <View style={styles.card}>
           <SyncItem
             title="Statut de l’intervention"
-            description="Intervention marquée comme terminée"
+            description="Statut de clôture"
             synced={donneesEnvoyees}
           />
           <SyncItem
@@ -140,40 +139,28 @@ export default function SynchronisationScreen() {
           />
           <SyncItem
             title="Photos et signature"
-            description="Pièces jointes au bon d’intervention"
+            description="Éléments joints au bon d’intervention"
             synced={donneesEnvoyees}
           />
         </View>
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => setHorsLigne((valeur) => !valeur)}
-          style={({ pressed }) => [
-            styles.secondaryButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={styles.secondaryButtonText}>
-            {horsLigne ? 'Simuler le retour du réseau' : 'Simuler le mode hors ligne'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          disabled={status === 'syncing' || donneesEnvoyees}
-          onPress={synchroniser}
+          disabled={synchronisationEnCours || donneesEnvoyees}
+          onPress={() => void sync()}
           style={({ pressed }) => [
             styles.primaryButton,
-            (status === 'syncing' || donneesEnvoyees) && styles.disabledButton,
+            (synchronisationEnCours || donneesEnvoyees) &&
+              styles.disabledButton,
             pressed && styles.pressed,
           ]}
         >
           <Text style={styles.primaryButtonText}>
             {donneesEnvoyees
               ? 'Synchronisé ✓'
-              : status === 'error'
+              : erreur
                 ? 'Réessayer'
-                : status === 'syncing'
+                : synchronisationEnCours
                   ? 'Synchronisation…'
                   : 'Synchroniser maintenant'}
           </Text>

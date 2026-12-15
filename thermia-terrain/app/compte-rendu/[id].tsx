@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+    Alert,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -8,6 +9,7 @@ import {
     View,
 } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useVisits } from '@/services/store';
 
 type Piece = {
     id: string;
@@ -17,15 +19,24 @@ type Piece = {
 
 export default function CompteRenduScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
+    const { data, change } = useVisits();
 
-    const [compteRendu, setCompteRendu] = useState('');
-    const [pieces, setPieces] = useState<Piece[]>([
-        {
-            id: 'piece-1',
-            designation: 'Filtre chaudière',
-            quantite: '1',
-        },
-    ]);
+    const intervention = data?.visits.find((visit) => visit.id === id);
+
+    const [compteRendu, setCompteRendu] = useState(
+        intervention?.report ?? '',
+    );
+
+    const [pieces, setPieces] = useState<Piece[]>(
+        () =>
+            intervention?.parts.map((piece, index) => ({
+                id: `piece-${index}`,
+                designation: piece.name,
+                quantite: String(piece.quantity),
+            })) ?? [],
+    );
+
+    const [saving, setSaving] = useState(false);
 
     function ajouterPiece() {
         setPieces((piecesActuelles) => [
@@ -47,6 +58,68 @@ export default function CompteRenduScreen() {
             piecesActuelles.map((piece) =>
                 piece.id === pieceId ? { ...piece, [champ]: valeur } : piece,
             ),
+        );
+    }
+
+    async function enregistrer(): Promise<boolean> {
+        if (!intervention || saving) {
+            return false;
+        }
+
+        const piecesAvecNom = pieces.filter(
+            (piece) => piece.designation.trim() !== '',
+        );
+
+        const quantiteInvalide = piecesAvecNom.some((piece) => {
+            const quantite = Number(piece.quantite);
+            return !Number.isInteger(quantite) || quantite <= 0;
+        });
+
+        if (quantiteInvalide) {
+            Alert.alert(
+                'Quantité invalide',
+                'Saisis une quantité entière supérieure à zéro pour chaque pièce.',
+            );
+            return false;
+        }
+
+        setSaving(true);
+
+        try {
+            await change(intervention.id, () => ({
+                report: compteRendu.trim(),
+                parts: piecesAvecNom.map((piece) => ({
+                    name: piece.designation.trim(),
+                    quantity: Number(piece.quantite),
+                })),
+            }));
+
+            return true;
+        } catch (problem) {
+            Alert.alert(
+                'Enregistrement impossible',
+                problem instanceof Error
+                    ? problem.message
+                    : 'Réessaie dans un instant.',
+            );
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    if (!intervention) {
+        return (
+            <View style={styles.screen}>
+                <Text style={styles.title}>Intervention introuvable</Text>
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.back()}
+                    style={styles.saveButton}
+                >
+                    <Text style={styles.saveButtonText}>Retour</Text>
+                </Pressable>
+            </View>
         );
     }
 
@@ -76,7 +149,9 @@ export default function CompteRenduScreen() {
                     <View style={styles.topBarSpacer} />
                 </View>
 
-                <Text style={styles.eyebrow}>ÉTAPE 1 SUR 3 · {id}</Text>
+                <Text style={styles.eyebrow}>
+                    ÉTAPE 1 SUR 3 · {intervention.id}
+                </Text>
                 <Text style={styles.title}>Travaux réalisés</Text>
                 <Text style={styles.subtitle}>
                     Décris les opérations effectuées pendant l’intervention.
@@ -95,14 +170,16 @@ export default function CompteRenduScreen() {
                         style={styles.textArea}
                     />
                     <Text style={styles.helper}>
-                        La sauvegarde automatique sera ajoutée dans une étape suivante.
+                        Le texte et les pièces seront enregistrés avec l’intervention.
                     </Text>
                 </View>
 
                 <View style={styles.partsHeader}>
                     <View>
                         <Text style={styles.sectionTitle}>Pièces utilisées</Text>
-                        <Text style={styles.helper}>Ajoute les pièces remplacées.</Text>
+                        <Text style={styles.helper}>
+                            Ajoute les pièces remplacées.
+                        </Text>
                     </View>
 
                     <Pressable
@@ -119,7 +196,9 @@ export default function CompteRenduScreen() {
 
                 {pieces.map((piece, index) => (
                     <View key={piece.id} style={styles.pieceCard}>
-                        <Text style={styles.pieceNumber}>PIÈCE {index + 1}</Text>
+                        <Text style={styles.pieceNumber}>
+                            PIÈCE {index + 1}
+                        </Text>
 
                         <TextInput
                             accessibilityLabel={`Désignation de la pièce ${index + 1}`}
@@ -149,23 +228,33 @@ export default function CompteRenduScreen() {
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() =>
-                        router.push({
-                            pathname: '/photos/[id]',
-                            params: { id },
-                        })
-                    }
+                    disabled={saving}
+                    onPress={async () => {
+                        const ok = await enregistrer();
+                        if (ok) {
+                            router.push({
+                                pathname: '/photos/[id]',
+                                params: { id: intervention.id },
+                            });
+                        }
+                    }}
                     style={({ pressed }) => [
                         styles.saveButton,
                         pressed && styles.pressed,
                     ]}
                 >
-                    <Text style={styles.saveButtonText}>Continuer · Photos →</Text>
+                    <Text style={styles.saveButtonText}>
+                        {saving ? 'Enregistrement…' : 'Continuer · Photos →'}
+                    </Text>
                 </Pressable>
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() => router.back()}
+                    disabled={saving}
+                    onPress={async () => {
+                        const ok = await enregistrer();
+                        if (ok) router.back();
+                    }}
                     style={({ pressed }) => [
                         styles.secondarySaveButton,
                         pressed && styles.pressed,
@@ -177,7 +266,7 @@ export default function CompteRenduScreen() {
                 </Pressable>
 
                 <Text style={styles.footer}>
-                    Intervention {id} · Données de démonstration
+                    Les modifications en attente seront synchronisées au retour du réseau.
                 </Text>
             </ScrollView>
         </>
