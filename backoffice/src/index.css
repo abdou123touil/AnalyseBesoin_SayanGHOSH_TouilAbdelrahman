@@ -516,7 +516,11 @@ td strong {
 
 .technician-form {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 0.8fr)
+    minmax(0, 1.4fr)
+    auto;
   align-items: end;
   gap: 12px;
   margin: 20px 0;
@@ -524,6 +528,15 @@ td strong {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fafbf9;
+}
+
+.technician-form label {
+  min-width: 0;
+}
+
+.technician-form input {
+  width: 100%;
+  min-width: 0;
 }
 
 .technician-list {
@@ -744,8 +757,12 @@ td strong {
   }
 
   .technician-form {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.technician-form button {
+  grid-column: 1 / -1;
+}
 
   .technician-card {
     flex-wrap: wrap;

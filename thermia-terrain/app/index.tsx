@@ -15,7 +15,13 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   if (!ready) return <Screen title="Chargement" />;
-  if (data?.token) return <Redirect href="/planning" />;
+  if (data?.token) {
+  return (
+    <Redirect
+      href={data.mustChangePassword ? '/change-password' : '/planning'}
+    />
+  );
+}
 
   return (
     <Screen title="Ouvrir ma tournée">
@@ -76,8 +82,10 @@ export default function Login() {
           setError('');
 
           try {
-            await login(user, password);
-            router.replace('/planning');
+            const mustChangePassword = await login(user, password);
+router.replace(
+  mustChangePassword ? '/change-password' : '/planning',
+);
           } catch (problem) {
             setError(
               problem instanceof Error

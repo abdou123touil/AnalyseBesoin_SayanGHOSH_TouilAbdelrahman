@@ -1,13 +1,23 @@
 import AsyncStorage from './storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { getVisits, upload, loginTechnician, setApiToken } from './api';
+import {
+  changeTechnicianPassword,
+  getVisits,
+  upload,
+  loginTechnician,
+  setApiToken,
+} from './api';
 import { localDay, type Snapshot, type Visit } from './model';
 
 type SyncState = 'En ligne' | 'Hors ligne' | 'Synchronisation en cours' | 'Synchronisée' | 'Erreur' | 'Conflit';
 type Store = {
   data: Snapshot | null; ready: boolean; state: SyncState; conflicts: string[];
-  login: (user: string, password: string) => Promise<void>;
+  login: (user: string, password: string) => Promise<boolean>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
   change: (id: string, buildPatch: (visit: Visit) => Partial<Visit>) => Promise<void>;
   logout: () => Promise<void>;
   sync: () => Promise<void>;
@@ -23,7 +33,7 @@ export function VisitProvider({ children }: { children: ReactNode }) {
   const latest = useRef<Snapshot | null>(null);
   const jobs = useRef(Promise.resolve());
   const syncing = useRef(false);
-  
+
   function serialize<T>(job: () => Promise<T>) {
     const next = jobs.current.then(job);
     jobs.current = next.then(() => undefined, () => undefined);
@@ -37,6 +47,13 @@ export function VisitProvider({ children }: { children: ReactNode }) {
   }
 
   async function sync() {
+    if (
+      syncing.current ||
+      !latest.current?.token ||
+      latest.current.mustChangePassword
+    ) {
+      return;
+    }
     if (syncing.current || !latest.current?.token) return;
     syncing.current = true;
     try {
@@ -93,6 +110,23 @@ export function VisitProvider({ children }: { children: ReactNode }) {
   async function login(user: string, password: string) {
     const session = await loginTechnician(user, password);
     const identifiant = session.technician.identifiant;
+    if (session.mustChangePassword) {
+      const previous = latest.current;
+      const sameUser = previous?.user === identifiant;
+
+      await serialize(() =>
+        save({
+          user: identifiant,
+          day: localDay(),
+          visits: sameUser ? previous.visits : [],
+          queue: sameUser ? previous.queue : [],
+          token: session.token,
+          mustChangePassword: true,
+        }),
+      );
+
+      return true;
+    }
     const previous = latest.current;
 
     const remoteVisits = await getVisits(identifiant);
@@ -130,22 +164,45 @@ export function VisitProvider({ children }: { children: ReactNode }) {
 
     setState('En ligne');
   }
-  async function logout() {
-  if (syncing.current) {
-    throw new Error(
-      'Attends la fin de la synchronisation avant de te déconnecter.',
-    );
-  }
+  async function changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const snapshot = latest.current;
+    if (!snapshot) throw new Error('Session introuvable.');
 
-  await serialize(async () => {
-    await AsyncStorage.removeItem(key);
-    latest.current = null;
-    setData(null);
-    setApiToken(null);
-    setConflicts([]);
+    const session = await changeTechnicianPassword(
+      currentPassword,
+      newPassword,
+    );
+
+    await serialize(() =>
+      save({
+        ...latest.current!,
+        token: session.token,
+        mustChangePassword: false,
+      }),
+    );
+
     setState('En ligne');
-  });
-}
+    void sync();
+  }
+  async function logout() {
+    if (syncing.current) {
+      throw new Error(
+        'Attends la fin de la synchronisation avant de te déconnecter.',
+      );
+    }
+
+    await serialize(async () => {
+      await AsyncStorage.removeItem(key);
+      latest.current = null;
+      setData(null);
+      setApiToken(null);
+      setConflicts([]);
+      setState('En ligne');
+    });
+  }
   async function change(id: string, buildPatch: (visit: Visit) => Partial<Visit>) {
     await serialize(async () => {
       const snapshot = latest.current;
@@ -163,12 +220,22 @@ export function VisitProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-  <Context.Provider
-    value={{ data, ready, state, conflicts, login, logout, change, sync }}
-  >
-    {children}
-  </Context.Provider>
-);
+    <Context.Provider
+      value={{
+        data,
+        ready,
+        state,
+        conflicts,
+        login,
+        changePassword,
+        logout,
+        change,
+        sync,
+      }}
+    >
+      {children}
+    </Context.Provider>
+  );
 }
 
 export function useVisits() {

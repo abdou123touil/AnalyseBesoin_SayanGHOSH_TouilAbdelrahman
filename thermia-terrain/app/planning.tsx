@@ -11,7 +11,9 @@ export default function Planning() {
 
   if (!ready) return <Screen title="Chargement" />;
   if (!data?.token) return <Redirect href="/" />;
-
+  if (data.mustChangePassword) {
+    return <Redirect href="/change-password" />;
+  }
   const visits =
     data.day === localDay()
       ? [...data.visits].sort((a, b) => a.time.localeCompare(b.time))

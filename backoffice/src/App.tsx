@@ -8,6 +8,7 @@ type Technician = {
   id: string;
   nom: string;
   identifiant: string;
+  email: string;
   actif: boolean | number;
   nombreInterventions: number;
 };
@@ -127,7 +128,13 @@ function App() {
 
   const [login, setLogin] = useState({ identifiant: '', motDePasse: '' });
   const [loginBusy, setLoginBusy] = useState(false);
-
+  const [showAdminPasswordForm, setShowAdminPasswordForm] = useState(false);
+  const [adminPasswordForm, setAdminPasswordForm] = useState({
+    actuel: '',
+    nouveau: '',
+    confirmation: '',
+  });
+  const [changingAdminPassword, setChangingAdminPassword] = useState(false);
   const [showInterventionForm, setShowInterventionForm] = useState(false);
   const [newIntervention, setNewIntervention] = useState<NewIntervention>({
     technicienId: '',
@@ -147,7 +154,10 @@ function App() {
   const [newTechnician, setNewTechnician] = useState({
     nom: '',
     identifiant: '',
+    email: '',
   });
+
+  const [invitationEnvoyee, setInvitationEnvoyee] = useState('');
   const [createdPassword, setCreatedPassword] = useState('');
 
   const deconnecter = useCallback(() => {
@@ -216,7 +226,55 @@ function App() {
       setLoginBusy(false);
     }
   }
+  async function changerMotDePasseAdmin(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
 
+    if (adminPasswordForm.nouveau.length < 10) {
+      setError('Le nouveau mot de passe doit contenir au moins 10 caractères.');
+      return;
+    }
+
+    if (adminPasswordForm.nouveau !== adminPasswordForm.confirmation) {
+      setError('Les deux nouveaux mots de passe ne correspondent pas.');
+      return;
+    }
+
+    setChangingAdminPassword(true);
+
+    try {
+      const result = await requestApi<{ message: string }>(
+        '/admin/auth/change-password',
+        token,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            motDePasseActuel: adminPasswordForm.actuel,
+            nouveauMotDePasse: adminPasswordForm.nouveau,
+          }),
+        },
+      );
+
+      setAdminPasswordForm({
+        actuel: '',
+        nouveau: '',
+        confirmation: '',
+      });
+      setShowAdminPasswordForm(false);
+      setNotice(result.message);
+    } catch (problem) {
+      setError(
+        problem instanceof Error
+          ? problem.message
+          : 'Changement de mot de passe impossible.',
+      );
+    } finally {
+      setChangingAdminPassword(false);
+    }
+  }
   async function modifierIntervention(
     interventionId: string,
     patch: Partial<Pick<Intervention, 'technicienId' | 'statut'>>,
@@ -286,19 +344,21 @@ function App() {
     event.preventDefault();
     setError('');
     setNotice('');
-    setCreatedPassword('');
+    setInvitationEnvoyee('');
 
     try {
-      const result = await requestApi<{
-        motDePasseInitial: string;
-      }>('/admin/techniciens', token, {
-        method: 'POST',
-        body: JSON.stringify(newTechnician),
-      });
+      const result = await requestApi<{ message: string }>(
+        '/admin/techniciens',
+        token,
+        {
+          method: 'POST',
+          body: JSON.stringify(newTechnician),
+        },
+      );
 
-      setCreatedPassword(result.motDePasseInitial);
-      setNewTechnician({ nom: '', identifiant: '' });
-      setNotice('Technicien créé.');
+      setNewTechnician({ nom: '', identifiant: '', email: '' });
+      setInvitationEnvoyee(result.message);
+      setNotice('Technicien créé et invitation envoyée.');
       await chargerDonnees();
     } catch (problem) {
       setError(
@@ -468,6 +528,15 @@ function App() {
             </span>
             <span className="admin-name">{adminName}</span>
           </div>
+          <button
+            className="logout-button"
+            onClick={() => {
+              setError('');
+              setShowAdminPasswordForm(true);
+            }}
+          >
+            Modifier mon mot de passe
+          </button>
           <button className="logout-button" onClick={deconnecter}>
             Se déconnecter
           </button>
@@ -695,15 +764,29 @@ function App() {
                   required
                 />
               </label>
+              <label>
+                Adresse e-mail
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={newTechnician.email}
+                  onChange={event =>
+                    setNewTechnician({
+                      ...newTechnician,
+                      email: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
               <button className="button button-primary">
                 Ajouter un technicien
               </button>
             </form>
 
-            {createdPassword && (
-              <div className="alert alert-success password-notice">
-                <strong>Mot de passe initial — copie-le maintenant :</strong>
-                <code>{createdPassword}</code>
+            {invitationEnvoyee && (
+              <div className="alert alert-success">
+                {invitationEnvoyee}
               </div>
             )}
 
@@ -719,7 +802,7 @@ function App() {
                     <div className="technician-info">
                       <strong>{technician.nom}</strong>
                       <span>
-                        {technician.identifiant} ·{' '}
+                        {technician.identifiant} · {technician.email} ·{' '}
                         {technician.nombreInterventions} intervention(s)
                       </span>
                     </div>
@@ -965,6 +1048,106 @@ function App() {
                 </button>
                 <button className="button button-primary">
                   Créer l’intervention
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+      {showAdminPasswordForm && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) {
+              setShowAdminPasswordForm(false);
+            }
+          }}
+        >
+          <section
+            className="modal-card password-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-password-title"
+          >
+            <div className="modal-heading">
+              <div>
+                <p className="eyebrow">SÉCURITÉ</p>
+                <h2 id="admin-password-title">Modifier mon mot de passe</h2>
+              </div>
+              <button
+                className="icon-button"
+                aria-label="Fermer"
+                onClick={() => setShowAdminPasswordForm(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <form className="form-stack" onSubmit={changerMotDePasseAdmin}>
+              <label>
+                Mot de passe actuel
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={adminPasswordForm.actuel}
+                  onChange={event =>
+                    setAdminPasswordForm({
+                      ...adminPasswordForm,
+                      actuel: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Nouveau mot de passe
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  value={adminPasswordForm.nouveau}
+                  onChange={event =>
+                    setAdminPasswordForm({
+                      ...adminPasswordForm,
+                      nouveau: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Confirmer le nouveau mot de passe
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={10}
+                  value={adminPasswordForm.confirmation}
+                  onChange={event =>
+                    setAdminPasswordForm({
+                      ...adminPasswordForm,
+                      confirmation: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  onClick={() => setShowAdminPasswordForm(false)}
+                >
+                  Annuler
+                </button>
+                <button
+                  className="button button-primary"
+                  disabled={changingAdminPassword}
+                >
+                  {changingAdminPassword ? 'Enregistrement…' : 'Modifier'}
                 </button>
               </div>
             </form>

@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { Router } from 'express';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { db } from './db';
-
+import { envoyerAccesTechnicien } from './email';
 const router = Router();
 
 const statutsAutorises = [
@@ -67,6 +67,7 @@ router.get('/techniciens', async (_request, response) => {
          t.nom,
          t.identifiant,
          t.actif,
+         t.email,
          t.cree_le AS creeLe,
          COUNT(i.id) AS nombreInterventions
        FROM techniciens t
@@ -88,41 +89,40 @@ router.get('/techniciens', async (_request, response) => {
 router.post('/techniciens', async (request, response) => {
   const nom = chaine(request.body?.nom);
   const identifiant = chaine(request.body?.identifiant).toLowerCase();
+  const email = chaine(request.body?.email).toLowerCase();
 
-  if (!nom || !identifiant) {
+  if (!nom || !identifiant || !email) {
     response.status(400).json({
-      message: 'Le nom et l’identifiant du technicien sont obligatoires.',
+      message: 'Nom, identifiant et e-mail sont obligatoires.',
     });
     return;
   }
 
-  if (nom.length > 120 || identifiant.length > 80) {
-    response.status(400).json({ message: 'Un champ dépasse la longueur autorisée.' });
+  if (
+    nom.length > 120 ||
+    identifiant.length > 80 ||
+    email.length > 190 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    response.status(400).json({
+      message: 'Vérifie le nom, l’identifiant et l’adresse e-mail.',
+    });
     return;
   }
 
   const id = `TECH-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
-  const motDePasseInitial = randomBytes(18).toString('base64url');
+  const motDePasseTemporaire = randomBytes(18).toString('base64url');
   const sel = randomBytes(16);
-  const hash = scryptSync(motDePasseInitial, sel, 64);
+  const hash = scryptSync(motDePasseTemporaire, sel, 64);
   const hashStocke = `${sel.toString('hex')}:${hash.toString('hex')}`;
 
   try {
     await db.execute(
       `INSERT INTO techniciens
-        (id, nom, identifiant, mot_de_passe_hash, actif)
-       VALUES (?, ?, ?, ?, TRUE)`,
-      [id, nom, identifiant, hashStocke],
+        (id, nom, identifiant, email, mot_de_passe_hash, actif, doit_changer_mdp)
+       VALUES (?, ?, ?, ?, ?, TRUE, TRUE)`,
+      [id, nom, identifiant, email, hashStocke],
     );
-
-    response.status(201).json({
-      id,
-      nom,
-      identifiant,
-      actif: true,
-      motDePasseInitial,
-      message: 'Copie le mot de passe initial : il ne sera plus affiché.',
-    });
   } catch (error) {
     if (
       typeof error === 'object' &&
@@ -131,14 +131,50 @@ router.post('/techniciens', async (request, response) => {
       error.code === 'ER_DUP_ENTRY'
     ) {
       response.status(409).json({
-        message: 'Cet identifiant est déjà utilisé.',
+        message: 'Cet identifiant ou cette adresse e-mail est déjà utilisé.',
       });
       return;
     }
 
     console.error('Erreur de création du technicien :', error);
-    response.status(500).json({ message: 'Création du technicien impossible.' });
+    response.status(500).json({
+      message: 'Création du technicien impossible.',
+    });
+    return;
   }
+
+  try {
+    await envoyerAccesTechnicien({
+      nom,
+      email,
+      identifiant,
+      motDePasseTemporaire,
+    });
+  } catch (error) {
+    // Si l’e-mail échoue, supprime le compte créé pour éviter
+    // de laisser un compte inaccessible.
+    await db.execute(
+      'DELETE FROM techniciens WHERE id = ?',
+      [id],
+    ).catch(() => undefined);
+
+    console.error('Échec de l’envoi des accès technicien :', error);
+    response.status(502).json({
+      message:
+        'Le compte n’a pas été conservé car l’e-mail n’a pas pu être envoyé. Vérifie la configuration SMTP.',
+    });
+    return;
+  }
+
+  response.status(201).json({
+    id,
+    nom,
+    identifiant,
+    email,
+    actif: true,
+    doitChangerMdp: true,
+    message: 'Le compte a été créé et les accès ont été envoyés par e-mail.',
+  });
 });
 
 /**

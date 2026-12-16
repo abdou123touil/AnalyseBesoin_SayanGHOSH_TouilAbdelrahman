@@ -1,4 +1,9 @@
-import { createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
+import {
+  createHmac,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import type { RowDataPacket } from 'mysql2/promise';
 import { db } from './db';
@@ -105,7 +110,11 @@ function verifierMotDePasse(
     timingSafeEqual(hashAttendu, hashRecu)
   );
 }
-
+function creerHash(motDePasse: string): string {
+  const sel = randomBytes(16);
+  const hash = scryptSync(motDePasse, sel, 64);
+  return `${sel.toString('hex')}:${hash.toString('hex')}`;
+}
 router.post('/login', async (request, response) => {
   const identifiant =
     typeof request.body?.identifiant === 'string'
@@ -204,3 +213,70 @@ export const requireAdmin: RequestHandler = async (
     });
   }
 };
+router.post('/change-password', requireAdmin, async (request, response) => {
+  const motDePasseActuel =
+    typeof request.body?.motDePasseActuel === 'string'
+      ? request.body.motDePasseActuel
+      : '';
+
+  const nouveauMotDePasse =
+    typeof request.body?.nouveauMotDePasse === 'string'
+      ? request.body.nouveauMotDePasse
+      : '';
+
+  if (!motDePasseActuel || !nouveauMotDePasse) {
+    response.status(400).json({
+      message: 'Mot de passe actuel et nouveau mot de passe obligatoires.',
+    });
+    return;
+  }
+
+  if (nouveauMotDePasse.length < 10) {
+    response.status(400).json({
+      message: 'Le nouveau mot de passe doit contenir au moins 10 caractères.',
+    });
+    return;
+  }
+
+  if (motDePasseActuel === nouveauMotDePasse) {
+    response.status(400).json({
+      message: 'Choisis un mot de passe différent de l’actuel.',
+    });
+    return;
+  }
+
+  try {
+    const adminId = String(response.locals.adminId);
+
+    const [rows] = await db.execute<RowDataPacket[]>(
+      `SELECT mot_de_passe_hash
+       FROM administrateurs
+       WHERE id = ? AND actif = TRUE
+       LIMIT 1`,
+      [adminId],
+    );
+
+    const admin = rows[0];
+
+    if (!admin || !verifierMotDePasse(motDePasseActuel, admin.mot_de_passe_hash)) {
+      response.status(401).json({
+        message: 'Le mot de passe actuel est incorrect.',
+      });
+      return;
+    }
+
+    await db.execute(
+      `UPDATE administrateurs
+       SET mot_de_passe_hash = ?
+       WHERE id = ?`,
+      [creerHash(nouveauMotDePasse), adminId],
+    );
+
+    response.json({ message: 'Mot de passe administrateur modifié.' });
+  } catch (error) {
+    console.error('Erreur de changement du mot de passe admin :', error);
+    response.status(500).json({
+      message: 'Changement de mot de passe impossible.',
+    });
+  }
+});

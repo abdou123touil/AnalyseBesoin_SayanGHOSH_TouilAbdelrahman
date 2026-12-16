@@ -26,6 +26,7 @@ export type Snapshot = {
   visits: Visit[];
   queue: Operation[];
   token?: string;
+  mustChangePassword?: boolean;
 };export const localDay = () => new Intl.DateTimeFormat('fr-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const editable = (visit: Visit) => visit.status === 'Sur place';
 export const terminal = (visit: Visit) => ['Terminée', 'Client absent'].includes(visit.status);

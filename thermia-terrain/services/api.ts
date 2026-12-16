@@ -94,6 +94,7 @@ async function request<T>(
 }
 export type LoginResponse = {
   token: string;
+  mustChangePassword: boolean;
   technician: {
     id: string;
     nom: string;
@@ -118,10 +119,20 @@ export async function loginTechnician(
   setApiToken(session.token);
   return session;
 }
-const technicianIds: Record<string, string> = {
-  marc: 'TECH-001',
-  lina: 'TECH-002',
-};
+export async function changeTechnicianPassword(
+  motDePasseActuel: string,
+  nouveauMotDePasse: string,
+): Promise<LoginResponse> {
+  const session = await request<LoginResponse>('/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motDePasseActuel, nouveauMotDePasse }),
+  });
+
+  setApiToken(session.token);
+  return session;
+}
+
 
 const statusMap: Record<ApiStatus, Status> = {
   A_FAIRE: 'Planifiée',
@@ -198,18 +209,7 @@ async function convertirPhotoEnDataUrl(uri: string): Promise<string> {
 }
 
 export async function getVisits(user: string): Promise<Visit[]> {
-  const technicianId = technicianIds[user.toLowerCase()];
-
-  if (!technicianId) {
-    throw new Error('Technicien inconnu.');
-  }
-
-  const path =
-    '/interventions?technicienId=' +
-    encodeURIComponent(technicianId) +
-    '&date=' +
-    encodeURIComponent(localDay());
-
+  const path = '/interventions?date=' + encodeURIComponent(localDay());
   const interventions = await request<ApiIntervention[]>(path);
   return interventions.map(item => toVisit(item, user));
 }
@@ -218,11 +218,8 @@ export async function upload(
   operation: Operation,
   user: string,
 ): Promise<Visit | null> {
-  const technicianId = technicianIds[user.toLowerCase()];
 
-  if (!technicianId) {
-    throw new Error('Technicien inconnu.');
-  }
+  
 
   const remote = await request<ApiIntervention>(
     endpoint(operation.visitId),
@@ -234,9 +231,9 @@ export async function upload(
     throw error;
   });
 
-  if (!remote || remote.technicienId !== technicianId) {
-    return null;
-  }
+  if (!remote) {
+  return null;
+}
 
   if (remote.lastOperation === operation.id) {
     return toVisit(remote, user);

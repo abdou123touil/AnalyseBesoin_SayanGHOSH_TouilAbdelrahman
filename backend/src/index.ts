@@ -6,7 +6,11 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { RowDataPacket } from 'mysql2/promise';
 import { db } from './db';
-import { authRouter, requireAuth } from './auth';
+import {
+  authRouter,
+  requireAuth,
+  requirePasswordChanged,
+} from './auth';
 import { adminAuthRouter, requireAdmin } from './authAdmin';
 import { adminRouter } from './admin';
 const app = express();
@@ -217,8 +221,7 @@ app.get('/health', async (_request, response) => {
         });
     }
 });
-app.use('/interventions', requireAuth);
-
+app.use('/interventions', requireAuth, requirePasswordChanged);
 app.get('/interventions', async (request, response) => {
     try {
         const technicienConnecte = String(response.locals.technicienId);
