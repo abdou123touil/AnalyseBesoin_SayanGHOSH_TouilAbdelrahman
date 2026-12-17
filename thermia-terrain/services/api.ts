@@ -6,8 +6,18 @@ import {
   type Visit,
 } from './model';
 
-const base =
-  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
+export const demoMode = process.env.EXPO_PUBLIC_API_MODE === 'demo';
+const base = (process.env.EXPO_PUBLIC_API_URL ||
+  (demoMode ? 'http://localhost:3000' : 'http://localhost:3001')).replace(/\/+$/, '');
+
+const demoTechnicians = [
+  { id: 'TECH-001', nom: 'Marc Dupont', identifiant: 'marc' },
+  { id: 'TECH-002', nom: 'Lina Diallo', identifiant: 'lina' },
+];
+
+function demoTechnician(user: string) {
+  return demoTechnicians.find(technician => technician.identifiant === user);
+}
 let accessToken: string | null = null;
 
 export function setApiToken(token: string | null) {
@@ -68,7 +78,7 @@ async function request<T>(
   const timeout = setTimeout(() => controller.abort(), 30000);
   const headers = new Headers(init?.headers);
 
-  if (authenticated && accessToken) {
+  if (authenticated && accessToken && !demoMode) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
@@ -106,6 +116,14 @@ export async function loginTechnician(
   identifiant: string,
   motDePasse: string,
 ): Promise<LoginResponse> {
+  if (demoMode) {
+    const technician = demoTechnician(identifiant.trim().toLowerCase());
+    if (!technician || motDePasse !== 'terrain') {
+      throw new Error('Vérifie ton identifiant et ton mot de passe de démonstration.');
+    }
+    return { token: 'demo', mustChangePassword: false, technician };
+  }
+
   const session = await request<LoginResponse>(
     '/auth/login',
     {
@@ -209,7 +227,11 @@ async function convertirPhotoEnDataUrl(uri: string): Promise<string> {
 }
 
 export async function getVisits(user: string): Promise<Visit[]> {
-  const path = '/interventions?date=' + encodeURIComponent(localDay());
+  const technician = demoMode ? demoTechnician(user) : undefined;
+  if (demoMode && !technician) throw new Error('Technicien de démonstration inconnu.');
+  const path = technician
+    ? '/interventions?technicienId=' + encodeURIComponent(technician.id)
+    : '/interventions?date=' + encodeURIComponent(localDay());
   const interventions = await request<ApiIntervention[]>(path);
   return interventions.map(item => toVisit(item, user));
 }
@@ -218,9 +240,6 @@ export async function upload(
   operation: Operation,
   user: string,
 ): Promise<Visit | null> {
-
-  
-
   const remote = await request<ApiIntervention>(
     endpoint(operation.visitId),
   ).catch(error => {
@@ -231,9 +250,9 @@ export async function upload(
     throw error;
   });
 
-  if (!remote) {
-  return null;
-}
+  if (!remote || (demoMode && remote.technicienId !== demoTechnician(user)?.id)) {
+    return null;
+  }
 
   if (remote.lastOperation === operation.id) {
     return toVisit(remote, user);

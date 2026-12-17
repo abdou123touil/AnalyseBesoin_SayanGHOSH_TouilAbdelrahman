@@ -2,6 +2,7 @@ import AsyncStorage from './storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  demoMode,
   changeTechnicianPassword,
   getVisits,
   upload,
@@ -23,7 +24,7 @@ type Store = {
   sync: () => Promise<void>;
 };
 const Context = createContext<Store | null>(null);
-const key = 'thermia.v1';
+const key = demoMode ? 'thermia.demo.v1' : 'thermia.v1';
 
 export function VisitProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Snapshot | null>(null);
@@ -163,6 +164,7 @@ export function VisitProvider({ children }: { children: ReactNode }) {
     );
 
     setState('En ligne');
+    return false;
   }
   async function changePassword(
     currentPassword: string,

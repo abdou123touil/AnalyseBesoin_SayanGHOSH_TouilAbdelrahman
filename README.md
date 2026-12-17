@@ -285,3 +285,21 @@ Vérifier l’API
 - GET http://IP_LOCALE_DU_PC:3001/health
 - POST http://IP_LOCALE_DU_PC:3001/auth/login
 La requête de connexion utilise un JSON avec identifiant et motDePasse. L’API renvoie un jeton utilisé pour les routes des interventions.
+
+## Lancer le mode json-server du TP
+
+Dans `thermia-terrain`, exécuter `npm ci`, puis `npm run api:demo` dans un premier terminal. L’API démarre sur le port 3000 avec 15 interventions pour tester le parcours. Les changements sont enregistrés dans la copie locale `server/demo.local.json`.
+
+Dans un deuxième terminal, toujours dans `thermia-terrain`, démarrer Expo avec PowerShell.
+
+```powershell
+$env:EXPO_PUBLIC_API_MODE = 'demo'
+$env:EXPO_PUBLIC_API_URL = 'http://localhost:3000'
+npm run web
+```
+
+Sur téléphone, remplacer `localhost` par l’adresse Wi-Fi du PC et utiliser `npx expo start --go --lan`. Se connecter avec `marc` ou `lina` et le mot de passe de démonstration `terrain`. Le planning affiche les interventions affectées au compte démo sans tenir compte des dates historiques du jeu de données. Le compte est simulé dans l’application. Les interventions du jeu de démonstration sont accessibles sur le réseau de test.
+
+Pour tester le hors-ligne, ouvrir le planning en ligne, couper le réseau du téléphone, clôturer une intervention, puis rétablir le réseau. Vérifier que la file revient à zéro et que le statut est visible dans l’API.
+
+Pour revenir à MySQL, retirer le mode démo avec `Remove-Item Env:EXPO_PUBLIC_API_MODE -ErrorAction SilentlyContinue`, régler l’adresse du backend sur le port 3001 et relancer Expo.

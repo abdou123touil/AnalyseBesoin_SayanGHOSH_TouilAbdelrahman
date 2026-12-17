@@ -42,7 +42,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "api": "json-server --watch server/db.json --host 0.0.0.0 --port 3000"
+    "api": "json-server --watch server/db.json --host 0.0.0.0 --port 3000",
+    "api:demo": "node server/demo.cjs"
   },
   "private": true
 }

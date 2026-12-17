@@ -40,3 +40,4 @@ yarn-error.*
 /ios
 /android
 /api/local.json
+/server/demo.local.json

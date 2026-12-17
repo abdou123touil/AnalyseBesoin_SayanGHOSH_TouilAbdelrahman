@@ -100,9 +100,9 @@ export default function InterventionScreen() {
     return <Redirect href="/" />;
   }
 
-  const visit = data.visits.find(item => item.id === id);
+  const selectedVisit = data.visits.find(item => item.id === id);
 
-  if (!visit) {
+  if (!selectedVisit) {
     return (
       <View style={[styles.loadingScreen, { backgroundColor: colors.background }]}>
         <Text style={[styles.notFoundTitle, { color: colors.text }]}>
@@ -115,6 +115,8 @@ export default function InterventionScreen() {
       </View>
     );
   }
+
+  const visit = selectedVisit;
 
   async function updateStatus(nextStatus: Status) {
     if (busy) return;
